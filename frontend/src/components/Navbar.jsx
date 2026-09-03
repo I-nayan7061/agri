@@ -1,0 +1,163 @@
+import React from 'react';
+import { Sprout, Globe, Mic, LogIn, LogOut, UserCheck, ShieldCheck } from 'lucide-react';
+
+export default function Navbar({ 
+  user, 
+  onOpenAuth, 
+  onLogout, 
+  language, 
+  onLanguageChange, 
+  onOpenVoice,
+  onNavigateHome,
+  onSwitchRole,
+  t
+}) {
+  return (
+    <header style={{ 
+      background: '#ffffff', 
+      borderBottom: '1px solid #e2e8f0', 
+      position: 'sticky', 
+      top: 0, 
+      zIndex: 100,
+      boxShadow: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+      width: '100%'
+    }}>
+      <div style={{ 
+        width: '100%',
+        maxWidth: '1280px', 
+        margin: '0 auto', 
+        padding: '10px 14px', 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'space-between', 
+        gap: '8px',
+        boxSizing: 'border-box'
+      }}>
+        
+        {/* Brand Logo & Name */}
+        <div 
+          onClick={onNavigateHome} 
+          style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flexShrink: 0 }}
+        >
+          <div style={{ 
+            width: '34px', 
+            height: '34px', 
+            borderRadius: '8px', 
+            background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'center',
+            boxShadow: '0 2px 5px rgba(22, 163, 74, 0.25)'
+          }}>
+            <Sprout size={20} color="#ffffff" />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1 }}>
+                AgroMitra<span style={{ color: '#16a34a' }}>X</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Actions: Voice, Language, Auth */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap' }}>
+          
+          {/* Voice Assistant Pill */}
+          <button
+            onClick={onOpenVoice}
+            className="btn btn-secondary"
+            style={{ 
+              borderColor: '#bbf7d0', 
+              color: '#15803d', 
+              background: '#f0fdf4',
+              padding: '6px 10px',
+              fontSize: '0.78rem',
+              borderRadius: '8px',
+              gap: '4px'
+            }}
+            title={t?.nav?.voiceAssist || "AgroMitra Voice Assistant"}
+          >
+            <Mic size={14} color="#16a34a" />
+            <span style={{ fontWeight: 700 }}>{t?.nav?.voiceAssist || "Voice"}</span>
+          </button>
+
+          {/* Language Selector Dropdown */}
+          <div style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            background: '#ffffff', 
+            borderRadius: '8px', 
+            padding: '4px 6px', 
+            border: '1px solid #e2e8f0' 
+          }}>
+            <Globe size={13} color="#64748b" style={{ marginRight: '3px' }} />
+            <select
+              value={language}
+              onChange={(e) => onLanguageChange(e.target.value)}
+              style={{ 
+                background: 'transparent', 
+                color: '#1e293b', 
+                border: 'none', 
+                outline: 'none', 
+                fontSize: '0.78rem', 
+                fontWeight: 600,
+                cursor: 'pointer' 
+              }}
+            >
+              <option value="en">English (EN)</option>
+              <option value="hi">हिंदी (HI)</option>
+              <option value="mr">मराठी (MR)</option>
+            </select>
+          </div>
+
+          {/* User Auth Section */}
+          {user ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <select
+                value={user.role}
+                onChange={(e) => onSwitchRole(e.target.value)}
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  padding: '5px 8px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  color: '#0f172a',
+                  cursor: 'pointer'
+                }}
+              >
+                <option value="farmer">{t?.roles?.farmer || '👨‍🌾 Farmer'}</option>
+                <option value="buyer">{t?.roles?.buyer || '🏭 Buyer'}</option>
+                <option value="transporter">{t?.roles?.transporter || '🚚 Transport'}</option>
+                <option value="admin">{t?.roles?.admin || '👨‍💼 Admin'}</option>
+              </select>
+
+              <button 
+                onClick={onLogout}
+                className="btn btn-secondary"
+                style={{ padding: '6px 8px', fontSize: '0.75rem', borderRadius: '8px' }}
+                title={t?.nav?.logout || "Sign out"}
+              >
+                <LogOut size={13} color="#64748b" />
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <button 
+                onClick={() => onOpenAuth('login')} 
+                className="btn btn-primary"
+                style={{ padding: '6px 12px', fontSize: '0.8rem', borderRadius: '8px' }}
+              >
+                <span>{t?.nav?.login || 'Login'}</span>
+              </button>
+            </div>
+          )}
+
+        </div>
+
+      </div>
+    </header>
+  );
+}
