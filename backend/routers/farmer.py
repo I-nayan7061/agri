@@ -203,4 +203,18 @@ def counter_offer(req: OfferNegotiate, db: Session = Depends(get_db)):
     db.add(n)
 
     db.commit()
-    return {"success": True, "message": "Counter-offer sent to buyer", "offer": offer}
+    return {
+        "success": True, 
+        "message": "Counter-offer sent to buyer", 
+        "offer": {
+            "id": offer.id,
+            "crop_id": offer.crop_id,
+            "buyer_id": offer.buyer_id,
+            "farmer_id": offer.farmer_id,
+            "proposed_price_per_kg": offer.proposed_price_per_kg,
+            "quantity_kg": offer.quantity_kg,
+            "total_amount": offer.total_amount,
+            "status": offer.status,
+            "last_action_by": offer.last_action_by
+        }
+    }

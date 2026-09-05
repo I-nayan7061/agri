@@ -149,7 +149,21 @@ def send_offer(offer_in: SendOfferRequest, db: Session = Depends(get_db)):
     db.add(n)
     db.commit()
 
-    return {"success": True, "message": "Offer sent successfully!", "offer": new_offer}
+    return {
+        "success": True, 
+        "message": "Offer sent successfully!", 
+        "offer": {
+            "id": new_offer.id,
+            "crop_id": new_offer.crop_id,
+            "buyer_id": new_offer.buyer_id,
+            "farmer_id": new_offer.farmer_id,
+            "proposed_price_per_kg": new_offer.proposed_price_per_kg,
+            "quantity_kg": new_offer.quantity_kg,
+            "total_amount": new_offer.total_amount,
+            "status": new_offer.status,
+            "last_action_by": new_offer.last_action_by
+        }
+    }
 
 @router.post("/offers/counter")
 def buyer_counter_offer(req: BuyerCounterRequest, db: Session = Depends(get_db)):
@@ -181,7 +195,18 @@ def buyer_counter_offer(req: BuyerCounterRequest, db: Session = Depends(get_db))
     db.add(n)
 
     db.commit()
-    return {"success": True, "message": "Revised offer sent to farmer", "offer": offer}
+    return {
+        "success": True, 
+        "message": "Revised offer sent to farmer", 
+        "offer": {
+            "id": offer.id,
+            "proposed_price_per_kg": offer.proposed_price_per_kg,
+            "quantity_kg": offer.quantity_kg,
+            "total_amount": offer.total_amount,
+            "status": offer.status,
+            "last_action_by": offer.last_action_by
+        }
+    }
 
 
 @router.get("/offers")

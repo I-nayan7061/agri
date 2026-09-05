@@ -60,20 +60,39 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
     setOrders(ordersData);
   };
 
-  const handleAiScan = () => {
+  const getMilestoneIndex = (status, escrowStatus) => {
+    if (status === 'COMPLETED' || escrowStatus === 'RELEASED') return 4;
+    if (status === 'DELIVERED') return 3;
+    if (status === 'IN_TRANSIT' || status === 'PICKED_UP' || status === 'ARRIVED') return 2;
+    if (status === 'TRANSPORT_ASSIGNED') return 1;
+    return 0; // 'CREATED'
+  };
+
+  const handleAiScan = async (fileInput = null) => {
     setAiQualityScanning(true);
-    setTimeout(() => {
+    try {
+      let fileToUpload = fileInput;
+      if (!fileToUpload) {
+        // Create an in-memory test image blob for instant camera simulation
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 256;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = newCropName === 'Tomato' ? '#dc2626' : (newCropName === 'Onion' ? '#d97706' : '#65a30d');
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(110, 10, 36, 40); // stem
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
+        fileToUpload = new File([blob], `${newCropName.toLowerCase()}_scan.jpg`, { type: 'image/jpeg' });
+      }
+
+      const res = await api.analyzeCropQuality(fileToUpload, newCropName);
+      setAiQualityResult(res);
+    } catch (err) {
+      console.error("AI Scan failed:", err);
+    } finally {
       setAiQualityScanning(false);
-      setAiQualityResult({
-        estimated_grade: 'Grade A',
-        confidence_pct: 92.4,
-        attributes: {
-          color_uniformity: '94% Red Ripeness',
-          surface_defects: '0.5% (Very Low)',
-          firmness: 'Optimal (Export Standard)'
-        }
-      });
-    }, 1000);
+    }
   };
 
   const handleAddCropSubmit = async (e) => {
@@ -561,7 +580,7 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
                       { step: 'DELIVERED', label: t?.farmer?.stepDelivered || '4. Delivered' },
                       { step: 'COMPLETED', label: t?.farmer?.escrowReleasedBadge || '5. Payment Released' }
                     ].map((st, idx) => {
-                      const isDone = idx <= 2;
+                      const isDone = idx <= getMilestoneIndex(ord.order_status, ord.escrow_status);
                       return (
                         <div key={st.step} style={{ background: isDone ? '#dcfce7' : '#ffffff', border: isDone ? '1px solid #86efac' : '1px solid #e2e8f0', padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
                           <div style={{ fontSize: '0.75rem', fontWeight: 700, color: isDone ? '#15803d' : '#64748b' }}>
@@ -639,32 +658,61 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
                 />
               </div>
 
-              {/* AI Quality Scan Simulation */}
+              {/* AI Quality Optical Scan Section */}
               <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                <input 
+                  type="file" 
+                  id="farmerCropPhotoInput" 
+                  accept="image/*" 
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      handleAiScan(e.target.files[0]);
+                    }
+                  }} 
+                  style={{ display: 'none' }} 
+                />
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#15803d', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Camera size={16} /> {t?.farmer?.aiScanModalTitle || "AI Optical Crop Quality Analysis"}
                   </div>
-                  <button 
-                    type="button" 
-                    className="btn btn-secondary" 
-                    style={{ padding: '6px 12px', fontSize: '0.78rem', borderColor: '#bbf7d0', color: '#15803d', background: '#ffffff' }}
-                    onClick={handleAiScan}
-                    disabled={aiQualityScanning}
-                  >
-                    {aiQualityScanning ? (t?.farmer?.scanning || "Scanning Crop...") : (t?.farmer?.aiScanBtn || "📸 Run AI Scan")}
-                  </button>
+                  
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <button 
+                      type="button" 
+                      className="btn btn-secondary" 
+                      style={{ padding: '6px 10px', fontSize: '0.78rem', background: '#ffffff' }}
+                      onClick={() => document.getElementById('farmerCropPhotoInput').click()}
+                      disabled={aiQualityScanning}
+                    >
+                      📁 Upload Photo
+                    </button>
+                    <button 
+                      type="button" 
+                      className="btn btn-primary" 
+                      style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                      onClick={() => handleAiScan(null)}
+                      disabled={aiQualityScanning}
+                    >
+                      {aiQualityScanning ? (t?.farmer?.scanning || "Analyzing Pixels...") : (t?.farmer?.aiScanBtn || "📸 Instant Scan")}
+                    </button>
+                  </div>
                 </div>
 
                 {aiQualityResult && (
-                  <div style={{ fontSize: '0.82rem', color: '#334155', borderTop: '1px solid #e2e8f0', paddingTop: '10px' }}>
+                  <div style={{ fontSize: '0.82rem', color: '#334155', borderTop: '1px solid #e2e8f0', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span><strong>{t?.farmer?.aiGrade || "Estimated Grade"}:</strong> {aiQualityResult.estimated_grade}</span>
+                      <span><strong>{t?.farmer?.aiGrade || "Estimated Grade"}:</strong> <span style={{ color: '#16a34a', fontWeight: 800 }}>{aiQualityResult.estimated_grade}</span></span>
                       <span className="badge badge-green">{t?.farmer?.confidence || "Confidence"}: {aiQualityResult.confidence_pct}%</span>
                     </div>
-                    <div>• {t?.farmer?.colorUniformity || "Color Uniformity"}: {aiQualityResult.attributes.color_uniformity}</div>
-                    <div>• {t?.farmer?.surfaceDefects || "Surface Defects"}: {aiQualityResult.attributes.surface_defects}</div>
-                    <div>• {t?.farmer?.firmness || "Firmness"}: {aiQualityResult.attributes.firmness}</div>
+                    <div>• <strong>{t?.farmer?.colorUniformity || "Color Uniformity"}:</strong> {aiQualityResult.attributes?.color_uniformity}</div>
+                    <div>• <strong>{t?.farmer?.surfaceDefects || "Surface Defects"}:</strong> {aiQualityResult.attributes?.surface_defects}</div>
+                    <div>• <strong>{t?.farmer?.firmness || "Firmness"}:</strong> {aiQualityResult.attributes?.firmness}</div>
+                    {aiQualityResult.pixel_telemetry && (
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '4px', background: '#f1f5f9', padding: '4px 8px', borderRadius: '4px' }}>
+                        CV Telemetry: {aiQualityResult.pixel_telemetry.resolution} • R:{aiQualityResult.pixel_telemetry.r_mean} G:{aiQualityResult.pixel_telemetry.g_mean} B:{aiQualityResult.pixel_telemetry.b_mean}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

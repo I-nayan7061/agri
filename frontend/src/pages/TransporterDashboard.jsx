@@ -28,9 +28,29 @@ export default function TransporterDashboard({ user, language = 'en', t: propT }
   };
 
   const handleUpdateStatus = async (orderId, newStatus) => {
-    await api.updateTripStatus(orderId, newStatus);
-    alert(t?.transporter?.milestoneUpdatedAlert || `Trip milestone updated: ${newStatus}`);
-    loadData();
+    if (newStatus === 'DELIVERED') {
+      const enteredOtp = window.prompt("Enter 4-Digit Recipient Delivery OTP to confirm handover and release escrow funds:");
+      if (!enteredOtp) {
+        alert("Delivery confirmation cancelled. Valid recipient OTP is strictly required to release escrow.");
+        return;
+      }
+      try {
+        await api.updateTripStatus(orderId, newStatus, enteredOtp.trim());
+        alert("✓ Delivery verified with OTP! Escrow payment successfully released to Farmer & Transporter.");
+        loadData();
+      } catch (err) {
+        alert("Invalid Delivery Verification OTP! Handover cannot be confirmed without the buyer's authentic OTP.");
+      }
+      return;
+    }
+
+    try {
+      await api.updateTripStatus(orderId, newStatus);
+      alert(t?.transporter?.milestoneUpdatedAlert || `Trip milestone updated: ${newStatus}`);
+      loadData();
+    } catch (err) {
+      alert("Failed to update shipment status.");
+    }
   };
 
   return (

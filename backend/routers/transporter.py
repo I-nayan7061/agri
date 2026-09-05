@@ -103,8 +103,12 @@ def update_status(req: UpdateTripStatusRequest, db: Session = Depends(get_db)):
     trip = db.query(models.LogisticsTrip).filter(models.LogisticsTrip.order_id == req.order_id).first()
 
     if req.new_status == "DELIVERED":
-        if req.delivery_otp and req.delivery_otp != order.delivery_otp:
-            raise HTTPException(status_code=400, detail="Invalid Delivery Verification OTP")
+        # Strict security check: Valid recipient Delivery OTP is required to release escrow funds
+        if not req.delivery_otp or req.delivery_otp.strip() != order.delivery_otp.strip():
+            raise HTTPException(
+                status_code=400, 
+                detail="Invalid or missing Delivery Verification OTP. Recipient OTP is strictly required to confirm delivery and release escrow funds."
+            )
         order.order_status = "DELIVERED"
         order.escrow_status = "RELEASED"
         if trip:
