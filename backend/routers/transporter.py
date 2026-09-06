@@ -129,3 +129,53 @@ def update_status(req: UpdateTripStatusRequest, db: Session = Depends(get_db)):
 
     db.commit()
     return {"success": True, "message": f"Status updated to {req.new_status}", "order_status": order.order_status}
+
+
+class AddVehicleRequest(BaseModel):
+    transporter_id: int
+    vehicle_number: str
+    vehicle_type: str = "Mini Truck (1.5 Ton)"
+    capacity_tons: float = 1.5
+
+@router.get("/vehicles")
+def get_transporter_vehicles(transporter_id: int = 4, db: Session = Depends(get_db)):
+    vehicles = db.query(models.Vehicle).filter(models.Vehicle.transporter_id == transporter_id).all()
+    if not vehicles:
+        # Seed default vehicle if none
+        v = models.Vehicle(
+            transporter_id=transporter_id,
+            vehicle_number="MH-12-AB-5678",
+            vehicle_type="Mini Truck (1.5 Ton)",
+            capacity_tons=1.5,
+            rc_verified=True,
+            is_available=True
+        )
+        db.add(v)
+        db.commit()
+        db.refresh(v)
+        vehicles = [v]
+    return vehicles
+
+@router.post("/vehicles")
+def add_transporter_vehicle(req: AddVehicleRequest, db: Session = Depends(get_db)):
+    v = models.Vehicle(
+        transporter_id=req.transporter_id,
+        vehicle_number=req.vehicle_number,
+        vehicle_type=req.vehicle_type,
+        capacity_tons=req.capacity_tons,
+        rc_verified=True,
+        is_available=True
+    )
+    db.add(v)
+    db.commit()
+    db.refresh(v)
+    return {"success": True, "message": "Vehicle registered successfully", "vehicle": v}
+
+@router.post("/vehicles/toggle/{vehicle_id}")
+def toggle_vehicle_availability(vehicle_id: int, db: Session = Depends(get_db)):
+    v = db.query(models.Vehicle).filter(models.Vehicle.id == vehicle_id).first()
+    if not v:
+        raise HTTPException(status_code=404, detail="Vehicle not found")
+    v.is_available = not v.is_available
+    db.commit()
+    return {"success": True, "is_available": v.is_available}

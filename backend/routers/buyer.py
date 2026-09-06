@@ -273,3 +273,46 @@ def accept_buyer_counter_offer(offer_id: int, db: Session = Depends(get_db)):
     db.commit()
 
     return {"success": True, "message": "Deal confirmed and order created!", "order_id": order.id}
+
+@router.get("/all-crops")
+def get_all_available_crops(
+    crop_name: Optional[str] = None,
+    quality_grade: Optional[str] = None,
+    district: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    """
+    Marketplace directory: Browse all available farmer lots with filters.
+    """
+    query = db.query(models.Crop).filter(models.Crop.status == "AVAILABLE")
+    if crop_name and crop_name != "All":
+        query = query.filter(models.Crop.name.ilike(f"%{crop_name}%"))
+    if quality_grade and quality_grade != "All":
+        query = query.filter(models.Crop.quality_grade == quality_grade)
+    
+    crops = query.all()
+    results = []
+    for c in crops:
+        farmer = db.query(models.User).filter(models.User.id == c.farmer_id).first()
+        f_dist = farmer.district if farmer else "Pune"
+        if district and district != "All" and district.lower() not in f_dist.lower():
+            continue
+        results.append({
+            "id": c.id,
+            "farmer_id": c.farmer_id,
+            "farmer_name": farmer.name if farmer else "Verified Farmer",
+            "farmer_phone": farmer.phone if farmer else "9876543210",
+            "village": farmer.village_or_city if farmer else "Baramati",
+            "district": f_dist,
+            "name": c.name,
+            "variety": c.variety or "Commercial",
+            "quantity_kg": c.quantity_kg,
+            "quality_grade": c.quality_grade or "Grade A",
+            "quality_confidence": c.quality_confidence or 0.92,
+            "expected_price_per_kg": c.expected_price_per_kg,
+            "harvest_date": c.harvest_date or "2026-09-15",
+            "location": c.location or "Farm Gate",
+            "photo_url": c.photo_url,
+            "status": c.status
+        })
+    return results

@@ -10,6 +10,8 @@ class VoiceQueryRequest(BaseModel):
     language: Optional[str] = "mr" # 'hi', 'mr', 'en'
 
 @router.post("/query")
+@router.post("/ask")
 def process_voice_query(req: VoiceQueryRequest):
     result = ai_engine.process_voice_query(req.query, req.language)
     return result
+

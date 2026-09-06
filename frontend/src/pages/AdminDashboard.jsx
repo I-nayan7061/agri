@@ -233,7 +233,7 @@ export default function AdminDashboard({ user, language = 'en', t: propT }) {
             <div className="card" style={{ padding: '16px', background: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.92rem', color: '#2563eb' }}>
-                  {language === 'mr' ? '✓ एआय दर विसंगती संरक्षक' : (language === 'hi' ? '✓ एआई मूल्य विसंगति फिल्टर' : '✓ AI Price Anomaly Guard')}
+                  {language === 'mr' ? '✓ एपीएमसी दर विसंगती संरक्षक' : (language === 'hi' ? '✓ एपीएमसी मूल्य विसंगति फिल्टर' : '✓ APMC Price Anomaly Guard')}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
                   {language === 'mr' ? 'सर्व ४ बाजार समित्यांमध्ये लाइव्ह फिल्टरिंग सक्रिय.' : (language === 'hi' ? 'सभी 4 मंडियों में रीयल-टाइम फिल्टरिंग सक्रिय।' : 'Real-time outlier filtering active across all APMC mandis.')}

@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, Base
 import seed_data
-from routers import auth, farmer, buyer, transporter, orders, market, admin, voice
+from routers import auth, farmer, buyer, transporter, orders, market, admin, voice, storage
 
 # Initialize Database Schema
 try:
@@ -19,7 +19,7 @@ except Exception as e:
 
 app = FastAPI(
     title="AgroMitraX API",
-    description="AI-powered agricultural market linkage, price discovery, and transparent trade platform.",
+    description="Digital agricultural market directory, price discovery, and transparent trade platform for Maharashtra.",
     version="2.0.0"
 )
 
@@ -42,6 +42,7 @@ app.include_router(buyer.router)
 app.include_router(transporter.router)
 app.include_router(orders.router)
 app.include_router(market.router)
+app.include_router(storage.router)
 app.include_router(admin.router)
 app.include_router(voice.router)
 

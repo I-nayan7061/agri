@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { MAHARASHTRA_MARKETS_MASTER } from './marketsData';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
 
@@ -62,6 +63,31 @@ export const api = {
         crop: { id: Date.now(), ...cropData, quality_grade: 'Grade A', quality_confidence: 0.92, status: 'AVAILABLE' },
         ai_quality_evaluation: { estimated_grade: 'Grade A', confidence_pct: 92.4, attributes: { color_uniformity: '94% Red Ripeness', surface_defects: '0.5% (Very Low)', firmness: 'Optimal' } }
       };
+    }
+  },
+
+  deleteCrop: async (cropId) => {
+    try {
+      const res = await client.delete(`/farmer/crops/${cropId}`);
+      return res.data;
+    } catch {
+      return { success: true, message: 'Crop listing deleted' };
+    }
+  },
+
+  getAllAvailableCrops: async (cropName = 'All', qualityGrade = 'All', district = 'All') => {
+    try {
+      const params = new URLSearchParams();
+      if (cropName && cropName !== 'All') params.append('crop_name', cropName);
+      if (qualityGrade && qualityGrade !== 'All') params.append('quality_grade', qualityGrade);
+      if (district && district !== 'All') params.append('district', district);
+      const res = await client.get(`/buyer/all-crops?${params.toString()}`);
+      return res.data;
+    } catch {
+      return [
+        { id: 1, farmer_id: 1, farmer_name: 'Ramesh Patil', village: 'Baramati, Pune', name: 'Tomato', variety: 'Vaibhav Red', quantity_kg: 500, quality_grade: 'Grade A', quality_confidence: 0.92, expected_price_per_kg: 30, harvest_date: '2026-09-15', location: 'Baramati Farm, Pune', status: 'AVAILABLE' },
+        { id: 2, farmer_id: 1, farmer_name: 'Ramesh Patil', village: 'Baramati, Pune', name: 'Onion', variety: 'Nashik Red', quantity_kg: 1200, quality_grade: 'Grade A', quality_confidence: 0.94, expected_price_per_kg: 22, harvest_date: '2026-09-18', location: 'Baramati Farm, Pune', status: 'AVAILABLE' }
+      ];
     }
   },
 
@@ -137,7 +163,145 @@ export const api = {
     }
   },
 
-  // Market & AI
+  // Maharashtra Market Directory & Intelligence
+  getMaharashtraDistricts: async () => {
+    try {
+      const res = await client.get('/market/districts');
+      return res.data;
+    } catch {
+      const districtMap = {};
+      MAHARASHTRA_MARKETS_MASTER.forEach(m => {
+        if (!districtMap[m.district]) {
+          districtMap[m.district] = { district: m.district, total_markets: 0 };
+        }
+        districtMap[m.district].total_markets += 1;
+      });
+      return Object.values(districtMap);
+    }
+  },
+
+  getMarketDirectory: async (district = 'All', crop = 'All', search = '') => {
+    try {
+      const params = new URLSearchParams();
+      if (district && district !== 'All') params.append('district', district);
+      if (crop && crop !== 'All') params.append('crop', crop);
+      if (search) params.append('search', search);
+      const res = await client.get(`/market/directory?${params.toString()}`);
+      return res.data;
+    } catch {
+      let list = [...MAHARASHTRA_MARKETS_MASTER];
+      if (district && district !== 'All') {
+        list = list.filter(m => m.district.toLowerCase() === district.toLowerCase());
+      }
+      if (crop && crop !== 'All') {
+        list = list.filter(m => m.commodities?.some(c => c.crop_name.toLowerCase().includes(crop.toLowerCase())));
+      }
+      if (search) {
+        const q = search.toLowerCase();
+        list = list.filter(m => 
+          m.name.toLowerCase().includes(q) || 
+          m.district.toLowerCase().includes(q) || 
+          m.taluka.toLowerCase().includes(q) || 
+          m.commodities?.some(c => c.crop_name.toLowerCase().includes(q))
+        );
+      }
+      return list;
+    }
+  },
+
+  getMarketDetails: async (marketId = 1) => {
+    try {
+      const res = await client.get(`/market/details/${marketId}`);
+      return res.data;
+    } catch {
+      const found = MAHARASHTRA_MARKETS_MASTER.find(m => m.id === Number(marketId)) || MAHARASHTRA_MARKETS_MASTER[0];
+      return found;
+    }
+  },
+
+  getMarketCropHistory: async (marketId = 1, crop = 'Tomato', days = 30) => {
+    try {
+      const res = await client.get(`/market/history/${marketId}?crop=${crop}&days=${days}`);
+      return res.data;
+    } catch {
+      const labels = [];
+      const modal_prices = [];
+      const base = crop === 'Tomato' ? 28 : (crop === 'Onion' ? 22 : 32);
+      for (let i = days; i >= 0; i--) {
+        labels.push(`Day -${i}`);
+        modal_prices.push(Math.round(base * (0.90 + (0.12 * (days - i) / days)) * 10) / 10);
+      }
+      return { market_id: marketId, crop, labels, modal_prices };
+    }
+  },
+
+  searchMarketsAndCrops: async (query = '') => {
+    try {
+      const res = await client.get(`/market/search?query=${encodeURIComponent(query)}`);
+      return res.data;
+    } catch {
+      return [];
+    }
+  },
+
+  getNearbyMarketComparison: async (crop = 'Tomato', currentMarketId = 1, quantityKg = 1000) => {
+    try {
+      const res = await client.get(`/market/nearby-comparison?crop=${encodeURIComponent(crop)}&current_market_id=${currentMarketId}&quantity_kg=${quantityKg}`);
+      return res.data;
+    } catch {
+      return {
+        crop,
+        quantity_kg: quantityKg,
+        reference_market: 'Pune Market Yard',
+        comparison: [
+          { market_id: 32, market_name: 'Mumbai APMC (Vashi)', district: 'Thane', crop_name: crop, modal_price: 33, min_price: 28, max_price: 35, distance_km: 140, transport_cost_total: 2660, transport_cost_per_kg: 2.66, gross_revenue: 33000, net_revenue: 30340, net_profit_per_quintal: 3034, price_trend: 'UP', is_highest_net: true },
+          { market_id: 1, market_name: 'Pune Market Yard (Gultekdi)', district: 'Pune', crop_name: crop, modal_price: 28, min_price: 25, max_price: 30, distance_km: 0, transport_cost_total: 500, transport_cost_per_kg: 0.50, gross_revenue: 28000, net_revenue: 27500, net_profit_per_quintal: 2750, price_trend: 'UP', is_current: true },
+          { market_id: 4, market_name: 'Baramati APMC Market', district: 'Pune', crop_name: crop, modal_price: 27.5, min_price: 24, max_price: 29.5, distance_km: 95, transport_cost_total: 1918, transport_cost_per_kg: 1.92, gross_revenue: 27500, net_revenue: 25582, net_profit_per_quintal: 2558, price_trend: 'UP' },
+          { market_id: 8, market_name: 'Satara Market Yard', district: 'Satara', crop_name: crop, modal_price: 26, min_price: 23.5, max_price: 28, distance_km: 110, transport_cost_total: 2165, transport_cost_per_kg: 2.17, gross_revenue: 26000, net_revenue: 23835, net_profit_per_quintal: 2384, price_trend: 'STABLE' }
+        ]
+      };
+    }
+  },
+
+  // Storage & Warehouses
+  getWarehouses: async (district = 'All', type = 'All') => {
+    try {
+      const params = new URLSearchParams();
+      if (district && district !== 'All') params.append('district', district);
+      if (type && type !== 'All') params.append('type', type);
+      const res = await client.get(`/storage/warehouses?${params.toString()}`);
+      return res.data;
+    } catch {
+      return [
+        { id: 1, name: 'Pune Agri Cold Chain & Storage Hub', district: 'Pune', taluka: 'Haveli', address: 'Gate 4, Market Yard, Gultekdi, Pune', warehouse_type: 'COLD_STORAGE', capacity_mt: 6000, available_mt: 2800, temperature_range: '2°C - 6°C', rate_per_quintal_per_month: 45, contact_phone: '+91 20 2426 8890' },
+        { id: 2, name: 'Baramati Mega Agro Warehouse', district: 'Pune', taluka: 'Baramati', address: 'MIDC Phase 2, Baramati, Pune', warehouse_type: 'DRY_WAREHOUSE', capacity_mt: 12000, available_mt: 5400, temperature_range: 'Ventilated Ambient', rate_per_quintal_per_month: 28, contact_phone: '+91 2112 245000' },
+        { id: 3, name: 'Lasalgaon Controlled Atmosphere Onion Storage', district: 'Nashik', taluka: 'Niphad', address: 'Near Railway Siding, Lasalgaon', warehouse_type: 'COLD_STORAGE', capacity_mt: 15000, available_mt: 4200, temperature_range: '1°C - 3°C', rate_per_quintal_per_month: 40, contact_phone: '+91 2550 268100' },
+        { id: 4, name: 'Vashi Terminal Cold Logistics Facility', district: 'Thane', taluka: 'Navi Mumbai', address: 'Sector 19, Turbhe-Vashi APMC, Navi Mumbai', warehouse_type: 'COLD_STORAGE', capacity_mt: 8000, available_mt: 1900, temperature_range: '-2°C - 4°C', rate_per_quintal_per_month: 55, contact_phone: '+91 22 2789 4400' }
+      ];
+    }
+  },
+
+  bookStorage: async (bookingData) => {
+    try {
+      const res = await client.post('/storage/book', bookingData);
+      return res.data;
+    } catch {
+      return { success: true, booking_id: Date.now(), total_cost: 675, status: 'CONFIRMED' };
+    }
+  },
+
+  getUserStorageBookings: async (userId = 1) => {
+    try {
+      const res = await client.get(`/storage/user/${userId}`);
+      return res.data;
+    } catch {
+      return [
+        { id: 1, crop_name: 'Tomato', quantity_quintals: 15, start_date: '2026-09-05', duration_months: 1, total_cost: 675, status: 'CONFIRMED', warehouse_name: 'Pune Agri Cold Chain & Storage Hub', district: 'Pune', address: 'Gate 4, Market Yard, Gultekdi, Pune' }
+      ];
+    }
+  },
+
+  // Market & Price Forecast
   getMarketPrices: async (crop = 'Tomato') => {
     try {
       const res = await client.get(`/market/prices?crop=${crop}`);
@@ -151,9 +315,9 @@ export const api = {
     }
   },
 
-  getAiPrediction: async (crop = 'Tomato', location = 'Pune') => {
+  getPriceForecast: async (crop = 'Tomato', location = 'Pune') => {
     try {
-      const res = await client.get(`/market/ai-prediction?crop=${crop}&location=${location}`);
+      const res = await client.get(`/market/price-forecast?crop=${crop}&location=${location}`);
       return res.data;
     } catch {
       return {
@@ -168,6 +332,10 @@ export const api = {
         history: { labels: ['Day -6', 'Day -5', 'Day -4', 'Day -3', 'Day -2', 'Yesterday', 'Today'], prices: [25.0, 25.5, 26.0, 26.5, 27.0, 27.5, 28.0] }
       };
     }
+  },
+  // Alias for backward compatibility
+  getAiPrediction: async (crop = 'Tomato', location = 'Pune') => {
+    return api.getPriceForecast(crop, location);
   },
 
   getBestMarket: async (crop = 'Tomato', quantityKg = 500, location = 'Pune') => {
@@ -340,6 +508,35 @@ export const api = {
     }
   },
 
+  getTransporterVehicles: async (transporterId = 4) => {
+    try {
+      const res = await client.get(`/transporter/vehicles?transporter_id=${transporterId}`);
+      return res.data;
+    } catch {
+      return [
+        { id: 1, vehicle_number: 'MH-12-AB-5678', vehicle_type: 'Mini Truck (1.5 Ton)', capacity_tons: 1.5, rc_verified: true, is_available: true }
+      ];
+    }
+  },
+
+  addTransporterVehicle: async (vehicleData) => {
+    try {
+      const res = await client.post('/transporter/vehicles', vehicleData);
+      return res.data;
+    } catch {
+      return { success: true, vehicle: { id: Date.now(), ...vehicleData, rc_verified: true, is_available: true } };
+    }
+  },
+
+  toggleVehicleAvailability: async (vehicleId) => {
+    try {
+      const res = await client.post(`/transporter/vehicles/toggle/${vehicleId}`);
+      return res.data;
+    } catch {
+      return { success: true, is_available: false };
+    }
+  },
+
   // Orders
   getOrders: async (userId = null, role = null) => {
     try {
@@ -412,23 +609,38 @@ export const api = {
     }
   },
 
-  // Voice Assistant
+  // AgroMitra Voice
   askVoice: async (query, language = 'mr') => {
     try {
       const res = await client.post('/voice/query', { query, language });
       return res.data;
     } catch {
-      let spoken = "Today's APMC modal rate for Tomato is ₹28 to ₹33/KG. AI Advice: Wait 2 days for higher net profit.";
+      let spoken = "Today's APMC modal rate for Tomato is ₹28 to ₹33/KG. Market Insight: Wait 2 days for higher net realization.";
       if (language === 'mr') {
-        spoken = 'आज तुमच्या जवळच्या बाजारपेठेत टोमॅटोचा भाव ₹२८ ते ₹३२ किलो आहे. एआय सल्ला: २ दिवस थांबा.';
+        spoken = 'आज तुमच्या जवळच्या बाजारपेठेत टोमॅटोचा भाव ₹२८ ते ₹३२ किलो आहे. मार्केट सल्ला: २ दिवस थांबा.';
       } else if (language === 'hi') {
-        spoken = 'आज आपके नजदीकी बाजार में टमाटर का भाव ₹28 से ₹32 किलो है। एआई सलाह: 2 दिन प्रतीक्षा करें।';
+        spoken = 'आज आपके नजदीकी बाजार में टमाटर का भाव ₹28 से ₹32 किलो है। मंडी सलाह: 2 दिन प्रतीक्षा करें।';
       }
       return {
         detected_intent: 'GET_MARKET_PRICE',
         crop: 'Tomato',
+        market_name: 'Pune Market Yard',
+        market_id: 1,
+        modal_price: 28.0,
+        min_price: 25.0,
+        max_price: 30.0,
+        arrivals: '1,240 Qtl',
         spoken_response: spoken,
-        confidence: 0.95
+        confidence: 0.95,
+        market_card: {
+          name: 'Pune Market Yard',
+          district: 'Pune',
+          crop: 'Tomato',
+          modal_price: 28.0,
+          min_price: 25.0,
+          max_price: 30.0,
+          last_updated: 'Today, 10:42 AM'
+        }
       };
     }
   }

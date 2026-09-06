@@ -218,3 +218,12 @@ def counter_offer(req: OfferNegotiate, db: Session = Depends(get_db)):
             "last_action_by": offer.last_action_by
         }
     }
+
+@router.delete("/crops/{crop_id}")
+def delete_crop(crop_id: int, db: Session = Depends(get_db)):
+    crop = db.query(models.Crop).filter(models.Crop.id == crop_id).first()
+    if not crop:
+        raise HTTPException(status_code=404, detail="Crop listing not found")
+    db.delete(crop)
+    db.commit()
+    return {"success": True, "message": f"Crop listing #{crop_id} removed"}

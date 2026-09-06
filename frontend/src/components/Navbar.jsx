@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sprout, Globe, Mic, LogIn, LogOut, UserCheck, ShieldCheck } from 'lucide-react';
+import { Sprout, Globe, Mic, LogIn, LogOut, UserCheck, ShieldCheck, Store } from 'lucide-react';
 
 export default function Navbar({ 
   user, 
@@ -9,6 +9,7 @@ export default function Navbar({
   onLanguageChange, 
   onOpenVoice,
   onNavigateHome,
+  onNavigateMarkets,
   onSwitchRole,
   t
 }) {
@@ -60,9 +61,28 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Right Actions: Voice, Language, Auth */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'nowrap' }}>
+        {/* Center / Right Links */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
           
+          {/* Quick APMC Markets Directory Link */}
+          <button
+            onClick={onNavigateMarkets}
+            className="btn btn-secondary"
+            style={{ 
+              borderColor: '#cbd5e1', 
+              color: '#0f172a', 
+              background: '#f8fafc',
+              padding: '6px 12px',
+              fontSize: '0.78rem',
+              borderRadius: '8px',
+              gap: '4px'
+            }}
+            title={t?.nav?.marketDirectory || "Maharashtra APMC Market Directory"}
+          >
+            <Store size={14} color="#2563eb" />
+            <span style={{ fontWeight: 700 }}>{t?.nav?.marketDirectory || "Markets"}</span>
+          </button>
+
           {/* Voice Assistant Pill */}
           <button
             onClick={onOpenVoice}

@@ -2,19 +2,25 @@ import React, { useState, useEffect } from 'react';
 import { 
   CloudSun, TrendingUp, Sparkles, Plus, CheckCircle, ShieldCheck, 
   Truck, ArrowRight, Camera, DollarSign, MapPin, MessageSquare, 
-  Layers, Package, ChevronRight, Phone
+  Layers, Package, ChevronRight, Phone, Building2, Calendar, Lock,
+  Warehouse as WarehouseIcon, FileText
 } from 'lucide-react';
 import { api } from '../services/api';
+import MarketDirectory from './MarketDirectory';
 
 export default function FarmerDashboard({ user, language = 'en', t }) {
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview', 'crops', 'prices', 'buyers', 'orders'
+  const [activeTab, setActiveTab] = useState('overview'); 
+  // 'overview', 'crops', 'prices', 'markets', 'buyers', 'negotiations', 'orders', 'logistics', 'storage', 'payments'
+  
   const [crops, setCrops] = useState([]);
   const [marketPrices, setMarketPrices] = useState([]);
-  const [aiPrediction, setAiPrediction] = useState(null);
+  const [priceForecast, setPriceForecast] = useState(null);
   const [bestMarket, setBestMarket] = useState(null);
   const [matchedBuyers, setMatchedBuyers] = useState([]);
   const [offers, setOffers] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
+  const [storageBookings, setStorageBookings] = useState([]);
 
   // Selected crop for discovery
   const [selectedCrop, setSelectedCrop] = useState('Tomato');
@@ -26,12 +32,20 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
   const [newCropQty, setNewCropQty] = useState(500);
   const [newCropPrice, setNewCropPrice] = useState(30);
   const [newCropVariety, setNewCropVariety] = useState('Vaibhav Red');
-  const [aiQualityScanning, setAiQualityScanning] = useState(false);
-  const [aiQualityResult, setAiQualityResult] = useState(null);
+  const [qualityScanning, setQualityScanning] = useState(false);
+  const [qualityResult, setQualityResult] = useState(null);
 
   // Negotiation Modal
   const [activeNegotiateOffer, setActiveNegotiateOffer] = useState(null);
   const [counterPrice, setCounterPrice] = useState('');
+  const [counterNote, setCounterNote] = useState('');
+
+  // Storage Booking Modal
+  const [showStorageModal, setShowStorageModal] = useState(false);
+  const [selectedWarehouse, setSelectedWarehouse] = useState(null);
+  const [storageCrop, setStorageCrop] = useState('Tomato');
+  const [storageQty, setStorageQty] = useState(15);
+  const [storageMonths, setStorageMonths] = useState(1);
 
   useEffect(() => {
     loadData();
@@ -44,10 +58,10 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
     const pricesData = await api.getMarketPrices(selectedCrop);
     setMarketPrices(pricesData);
 
-    const predictionData = await api.getAiPrediction(selectedCrop, 'Pune');
-    setAiPrediction(predictionData);
+    const forecastData = await api.getPriceForecast(selectedCrop, user?.district || 'Pune');
+    setPriceForecast(forecastData);
 
-    const bestMktData = await api.getBestMarket(selectedCrop, selectedLotQuantity, 'Pune');
+    const bestMktData = await api.getBestMarket(selectedCrop, selectedLotQuantity, user?.district || 'Pune');
     setBestMarket(bestMktData);
 
     const buyersData = await api.getMatchedBuyers(1);
@@ -58,6 +72,12 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
 
     const ordersData = await api.getOrders(user?.id || 1, 'farmer');
     setOrders(ordersData);
+
+    const whData = await api.getWarehouses();
+    setWarehouses(whData);
+
+    const bookingsData = await api.getUserStorageBookings(user?.id || 1);
+    setStorageBookings(bookingsData);
   };
 
   const getMilestoneIndex = (status, escrowStatus) => {
@@ -68,8 +88,8 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
     return 0; // 'CREATED'
   };
 
-  const handleAiScan = async (fileInput = null) => {
-    setAiQualityScanning(true);
+  const handleQualityScan = async (fileInput = null) => {
+    setQualityScanning(true);
     try {
       let fileToUpload = fileInput;
       if (!fileToUpload) {
@@ -87,11 +107,11 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
       }
 
       const res = await api.analyzeCropQuality(fileToUpload, newCropName);
-      setAiQualityResult(res);
+      setQualityResult(res);
     } catch (err) {
-      console.error("AI Scan failed:", err);
+      console.error("Quality scan failed:", err);
     } finally {
-      setAiQualityScanning(false);
+      setQualityScanning(false);
     }
   };
 
@@ -106,58 +126,90 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
       location: user?.village_or_city || 'Baramati, Pune'
     });
     setShowAddModal(false);
-    setAiQualityResult(null);
-    loadData();
-  };
-
-  const handleAcceptOffer = async (offerId) => {
-    await api.acceptOffer(offerId);
-    alert(t?.farmer?.offerAcceptedAlert || "Deal confirmed! Order created and Buyer has locked funds in Escrow.");
+    setQualityResult(null);
     loadData();
   };
 
   const handleSendCounter = async (e) => {
     e.preventDefault();
-    if (!counterPrice || !activeNegotiateOffer) return;
-    await api.counterOffer(activeNegotiateOffer.id, user?.id || 1, Number(counterPrice));
+    if (!activeNegotiateOffer || !counterPrice) return;
+    await api.counterOffer(
+      activeNegotiateOffer.id, 
+      user?.id || 1, 
+      Number(counterPrice), 
+      counterNote || 'Quality Grade A produce with guaranteed post-harvest grading.'
+    );
+    alert(t?.farmer?.counterSentAlert || "Counter-offer sent successfully!");
     setActiveNegotiateOffer(null);
     setCounterPrice('');
-    alert(t?.farmer?.counterSentAlert || `Counter offer of ₹${counterPrice}/kg sent to buyer!`);
+    setCounterNote('');
+    loadData();
+  };
+
+  const handleAcceptOffer = async (offerId) => {
+    await api.acceptOffer(offerId);
+    alert(t?.farmer?.offerAcceptedAlert || "Offer accepted! Digital Order created with Escrow security.");
+    loadData();
+  };
+
+  const handleBookStorage = async (e) => {
+    e.preventDefault();
+    if (!selectedWarehouse) return;
+    await api.bookStorage({
+      user_id: user?.id || 1,
+      warehouse_id: selectedWarehouse.id,
+      crop_name: storageCrop,
+      quantity_quintals: Number(storageQty),
+      start_date: new Date().toISOString().split('T')[0],
+      duration_months: Number(storageMonths)
+    });
+    alert(t?.storage?.bookingSuccess || "Storage reservation confirmed!");
+    setShowStorageModal(false);
     loadData();
   };
 
   return (
-    <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+    <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
       
-      {/* 1. Farmer Header & Village Banner */}
-      <div className="card" style={{ padding: '20px 24px', background: '#ffffff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
+      {/* Top Header Card */}
+      <div className="card" style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', background: '#ffffff' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0 }}>
-              {t?.farmer?.greeting || "Namaste"}, {user?.name || 'Ramesh Patil'}!
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              {t?.farmer?.greeting || "Namaste"}, {user?.name || "Ramesh Patil"}
             </h1>
-            <span className="badge badge-green"><ShieldCheck size={13} /> {t?.farmer?.verifiedFarmer || "KYC Verified Farmer"}</span>
+            <span className="badge badge-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem' }}>
+              <ShieldCheck size={14} /> {t?.farmer?.verifiedFarmer || "Verified Farmer"}
+            </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '0.85rem', marginTop: '4px' }}>
-            <MapPin size={15} color="#16a34a" />
-            <span>{user?.village_or_city || 'Baramati, Pune'} (GPS: 18.15°N, 74.57°E)</span>
+          <div style={{ fontSize: '0.84rem', color: '#64748b', marginTop: '4px' }}>
+            📍 {user?.village_or_city || "Baramati"}, {user?.district || "Pune"} • Preferred: {language.toUpperCase()}
           </div>
         </div>
 
-        <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>
-          <Plus size={18} />
-          <span>{t?.farmer?.addCropBtn || "+ Register New Crop (with AI Scan)"}</span>
+        <button 
+          onClick={() => setShowAddModal(true)}
+          className="btn btn-primary"
+          style={{ padding: '10px 18px', fontSize: '0.88rem', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+        >
+          <Plus size={16} />
+          <span>{t?.farmer?.addCropBtn || "+ List Crop for Sale"}</span>
         </button>
       </div>
 
-      {/* 2. Mobile-Friendly Navigation Tabs */}
+      {/* Navigation Tabs Bar */}
       <div style={{ display: 'flex', background: '#ffffff', padding: '6px', borderRadius: '12px', border: '1px solid #e2e8f0', gap: '6px', overflowX: 'auto' }}>
         {[
-          { key: 'overview', label: t?.farmer?.tabs?.overview || '📊 Farm Overview' },
+          { key: 'overview', label: t?.farmer?.tabs?.overview || '🏠 Overview' },
           { key: 'crops', label: `${t?.farmer?.tabs?.crops || '🌾 My Crops'} (${crops.length})` },
-          { key: 'prices', label: t?.farmer?.tabs?.prices || '📈 Mandi Prices & Profit Optimizer' },
-          { key: 'buyers', label: `${t?.farmer?.tabs?.buyers || '🤝 Buyers & Offers'} (${offers.length})` },
-          { key: 'orders', label: `${t?.farmer?.tabs?.orders || '📦 Orders & Escrow'} (${orders.length})` }
+          { key: 'prices', label: t?.farmer?.tabs?.prices || '💰 Market Prices' },
+          { key: 'markets', label: t?.farmer?.tabs?.markets || '🏪 Maharashtra Markets' },
+          { key: 'buyers', label: `${t?.farmer?.tabs?.buyers || '🤝 Buyers'} (${matchedBuyers.length})` },
+          { key: 'negotiations', label: `${t?.farmer?.tabs?.negotiations || '💬 Negotiations'} (${offers.length})` },
+          { key: 'orders', label: `${t?.farmer?.tabs?.orders || '📦 Orders'} (${orders.length})` },
+          { key: 'logistics', label: t?.farmer?.tabs?.logistics || '🚚 Logistics' },
+          { key: 'storage', label: `${t?.farmer?.tabs?.storage || '🏬 Storage'} (${storageBookings.length})` },
+          { key: 'payments', label: t?.farmer?.tabs?.payments || '💳 Payments' }
         ].map((tabItem) => (
           <button
             key={tabItem.key}
@@ -166,9 +218,9 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
               background: activeTab === tabItem.key ? '#16a34a' : 'transparent',
               color: activeTab === tabItem.key ? '#ffffff' : '#64748b',
               border: 'none',
-              padding: '10px 16px',
+              padding: '9px 15px',
               borderRadius: '8px',
-              fontSize: '0.85rem',
+              fontSize: '0.84rem',
               fontWeight: activeTab === tabItem.key ? 700 : 600,
               cursor: 'pointer',
               whiteSpace: 'nowrap',
@@ -180,143 +232,183 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
         ))}
       </div>
 
-      {/* 3. TAB: Overview & AI Insights */}
+      {/* ========================================================================= */}
+      {/* 1. TAB: OVERVIEW */}
+      {/* ========================================================================= */}
       {activeTab === 'overview' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           
-          {/* Weather & AI Banner Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '20px' }}>
-            
-            {/* AI Price Recommendation Banner */}
-            {aiPrediction && (
-              <div className="card" style={{ padding: '22px', borderLeft: '4px solid #16a34a', background: '#f0fdf4' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Sparkles size={18} color="#ffffff" />
-                  </div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#15803d', margin: 0 }}>
-                    {t?.farmer?.aiAlertTitle || "AI Recommendation: WAIT 2-3 DAYS"}
-                  </h3>
-                </div>
-                <p style={{ color: '#166534', fontSize: '0.9rem', lineHeight: 1.5, margin: '8px 0 16px' }}>
-                  {t?.farmer?.aiAlertDesc || aiPrediction.recommendation_reason}
-                </p>
-
-                <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                  <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                    <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                      {language === 'mr' ? 'पुणे सध्याचा भाव' : (language === 'hi' ? 'पुणे वर्तमान भाव' : 'Current Pune Modal')}
-                    </div>
-                    <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>₹{aiPrediction.current_modal_price}/kg</div>
-                  </div>
-                  <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                    <div style={{ fontSize: '0.72rem', color: '#15803d' }}>
-                      {language === 'mr' ? 'उद्याचा अपेक्षित दर' : (language === 'hi' ? 'कल का संभावित दर' : 'Tomorrow Expected')}
-                    </div>
-                    <div style={{ fontSize: '1rem', fontWeight: 800, color: '#15803d' }}>₹{aiPrediction.forecast_1_day.min}–₹{aiPrediction.forecast_1_day.max}</div>
-                  </div>
-                  <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                    <div style={{ fontSize: '0.72rem', color: '#b45309' }}>
-                      {language === 'mr' ? '३ दिवसांत अंदाज' : (language === 'hi' ? '3 दिनों में अनुमान' : 'In 3 Days')}
-                    </div>
-                    <div style={{ fontSize: '1rem', fontWeight: 800, color: '#b45309' }}>₹{aiPrediction.forecast_3_days.min}–₹{aiPrediction.forecast_3_days.max}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Weather Advisory Card */}
-            <div className="card" style={{ padding: '22px', borderLeft: '4px solid #d97706', background: '#fefce8' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                <CloudSun size={24} color="#d97706" />
-                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#b45309', margin: 0 }}>
-                  {t?.farmer?.weatherTitle || "Baramati Weather Advisory"}
+          {/* Selling Recommendation Banner */}
+          {priceForecast && (
+            <div className="card" style={{ padding: '20px 24px', borderLeft: '5px solid #16a34a', background: '#f0fdf4' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+                <CheckCircle size={22} color="#16a34a" />
+                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#15803d', margin: 0 }}>
+                  {t?.farmer?.marketAlertTitle || "Selling Recommendation: WAIT 2-3 DAYS"}
                 </h3>
               </div>
-              <p style={{ color: '#854d0e', fontSize: '0.9rem', lineHeight: 1.5, margin: '8px 0 16px' }}>
-                {t?.farmer?.weatherDesc || "28°C • 70% Rain forecast tomorrow evening. Plan harvesting and covered logistics to prevent moisture damage."}
+              <p style={{ color: '#166534', fontSize: '0.9rem', lineHeight: 1.5, margin: '6px 0 16px' }}>
+                {t?.farmer?.marketAlertDesc || priceForecast.recommendation_reason}
               </p>
-              <span className="badge badge-amber">
-                {language === 'mr' ? 'काढणी सल्ला' : (language === 'hi' ? 'कटाई परामर्श' : 'Harvest Alert')}
-              </span>
-            </div>
 
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Current Modal Rate</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>₹{priceForecast.current_modal_price}/kg</div>
+                </div>
+                <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
+                  <div style={{ fontSize: '0.74rem', color: '#15803d' }}>Tomorrow's Expected Rate</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#15803d' }}>₹{priceForecast.forecast_1_day.min}–₹{priceForecast.forecast_1_day.max}</div>
+                </div>
+                <div style={{ background: '#ffffff', padding: '8px 14px', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
+                  <div style={{ fontSize: '0.74rem', color: '#b45309' }}>In 3 Days Projected</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#b45309' }}>₹{priceForecast.forecast_3_days.min}–₹{priceForecast.forecast_3_days.max}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Quick Metrics Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px' }}>
+            <div className="card" style={{ padding: '18px' }}>
+              <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Active Crops Listed</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{crops.length} Lots</div>
+              <div style={{ fontSize: '0.78rem', color: '#16a34a' }}>Ready for verified buyers</div>
+            </div>
+            <div className="card" style={{ padding: '18px' }}>
+              <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Pending Negotiations</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{offers.length} Offers</div>
+              <div style={{ fontSize: '0.78rem', color: '#2563eb' }}>Review counter-offers</div>
+            </div>
+            <div className="card" style={{ padding: '18px' }}>
+              <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Active Trade Orders</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{orders.length} Orders</div>
+              <div style={{ fontSize: '0.78rem', color: '#16a34a' }}>Escrow secured</div>
+            </div>
+            <div className="card" style={{ padding: '18px' }}>
+              <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600 }}>Reserved Storage</div>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', margin: '4px 0' }}>{storageBookings.length} Hubs</div>
+              <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Cold & dry warehousing</div>
+            </div>
           </div>
 
-          {/* Quick Summary Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px' }}>
-            <div className="card" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                {language === 'mr' ? 'नोंदणीकृत पिके' : (language === 'hi' ? 'पंजीकृत फसलें' : 'Active Crops Registered')}
-              </div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>{crops.length} {t?.common?.filterAll === 'सर्व' ? 'पिके' : 'Lots'}</div>
-              <div style={{ fontSize: '0.78rem', color: '#16a34a', marginTop: '4px' }}>1,700 {t?.common?.kg || 'KG'} {t?.common?.total || 'Total'}</div>
+          {/* Active Orders Quick Preview */}
+          <div className="card" style={{ padding: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                Active Order Delivery Tracking
+              </h3>
+              <button onClick={() => setActiveTab('orders')} className="btn btn-secondary" style={{ padding: '6px 12px', fontSize: '0.78rem' }}>
+                View All Orders →
+              </button>
             </div>
-            <div className="card" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                {language === 'mr' ? 'खरेदीदारांकडून ऑफर्स' : (language === 'hi' ? 'खरीदारों से प्राप्त ऑफर' : 'Pending Buyer Offers')}
+            {orders.slice(0, 1).map(ord => (
+              <div key={ord.id} style={{ background: '#f8fafc', padding: '16px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#0f172a' }}>
+                    Order #{ord.id} • {ord.crop_name} ({ord.quantity_kg} kg)
+                  </span>
+                  <span className="badge badge-green">Escrow {ord.escrow_status}</span>
+                </div>
+                <div style={{ fontSize: '0.84rem', color: '#475569', marginBottom: '12px' }}>
+                  Buyer: {ord.buyer_name || "ABC Foods"} • Transporter: {ord.transporter_name || "Shinde Roadlines"} • OTP: <strong style={{ color: '#0f172a', letterSpacing: '1px' }}>{ord.delivery_otp}</strong>
+                </div>
+                {/* 5-step milestone bar */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {['Deal Created', 'Transporter Assigned', 'In Transit', 'Arrived', 'Delivered & Released'].map((st, sIdx) => {
+                    const activeIdx = getMilestoneIndex(ord.order_status, ord.escrow_status);
+                    const isDone = sIdx <= activeIdx;
+                    return (
+                      <div key={sIdx} style={{ flex: 1, textAlign: 'center' }}>
+                        <div style={{ height: '6px', borderRadius: '3px', background: isDone ? '#16a34a' : '#cbd5e1', marginBottom: '6px' }}></div>
+                        <span style={{ fontSize: '0.7rem', fontWeight: isDone ? 700 : 500, color: isDone ? '#15803d' : '#94a3b8' }}>
+                          {st}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#d97706', marginTop: '4px' }}>{offers.length} {t?.common?.filterAll === 'सर्व' ? 'ऑफर्स' : 'Offers'}</div>
-              <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '4px' }}>ABC Foods: ₹30/{t?.common?.kg || 'KG'}</div>
-            </div>
-            <div className="card" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                {language === 'mr' ? 'सक्रिय ऑर्डर्स / वाहतूक' : (language === 'hi' ? 'सक्रिय ऑर्डर व ढुलाई' : 'Active Orders in Transit')}
-              </div>
-              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#2563eb', marginTop: '4px' }}>{orders.length} {t?.common?.filterAll === 'सर्व' ? 'खेपा' : 'Shipments'}</div>
-              <div style={{ fontSize: '0.78rem', color: '#16a34a', marginTop: '4px' }}>₹16,200 {t?.farmer?.escrowLockedBadge || 'Escrow Locked'}</div>
-            </div>
+            ))}
           </div>
 
         </div>
       )}
 
-      {/* 4. TAB: My Registered Crops */}
+      {/* ========================================================================= */}
+      {/* 2. TAB: MY CROPS (Listings & Quality Assessment) */}
+      {/* ========================================================================= */}
       {activeTab === 'crops' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 800 }}>{t?.farmer?.myCropsTitle || "My Crops"} ({crops.length})</h2>
-            <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>
-              <Plus size={16} /> {t?.farmer?.addCropBtn || "Add Crop"}
+            <div>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                {t?.farmer?.myCropsTitle || "My Registered Crop Lots"}
+              </h2>
+              <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                List lots with certified quality grading to connect directly with institutional buyers.
+              </div>
+            </div>
+            <button onClick={() => setShowAddModal(true)} className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '0.86rem' }}>
+              <Plus size={15} /> <span>List Crop Lot</span>
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px' }}>
             {crops.map((c) => (
-              <div key={c.id} className="card card-hoverable" style={{ padding: '20px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>{c.name}</h3>
-                    <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>{c.variety}</div>
+              <div key={c.id} className="card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>{c.name}</h3>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>Variety: {c.variety || "Standard"}</div>
+                    </div>
+                    <span className="badge badge-green">{c.quality_grade || "Grade A"}</span>
                   </div>
-                  <span className="badge badge-green">{c.quality_grade} ({(c.quality_confidence * 100).toFixed(0)}%)</span>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', margin: '14px 0', background: '#f8fafc', padding: '10px 12px', borderRadius: '8px' }}>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Quantity</div>
+                      <div style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>{c.quantity_kg} kg</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Target Price</div>
+                      <div style={{ fontSize: '1rem', fontWeight: 800, color: '#16a34a' }}>₹{c.expected_price_per_kg}/kg</div>
+                    </div>
+                  </div>
+
+                  <div style={{ fontSize: '0.78rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <MapPin size={13} color="#16a34a" /> {c.location || "Farm, Pune"}
+                  </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', marginTop: '16px', borderTop: '1px solid #f1f5f9', paddingTop: '14px', fontSize: '0.88rem' }}>
-                  <div><strong>{t?.farmer?.quantity || "Quantity"}:</strong> {c.quantity_kg} {t?.common?.kg || 'KG'}</div>
-                  <div><strong>{t?.farmer?.expectedPrice || "Target Price"}:</strong> ₹{c.expected_price_per_kg}/{t?.common?.kg || 'KG'}</div>
-                  <div><strong>{t?.farmer?.harvestDate || "Harvest"}:</strong> {c.harvest_date}</div>
-                  <div><strong>{t?.common?.status || "Status"}:</strong> <span style={{ color: '#16a34a', fontWeight: 700 }}>{c.status}</span></div>
-                </div>
-
-                <div style={{ marginTop: '16px', display: 'flex', gap: '8px' }}>
+                <div style={{ marginTop: '16px', borderTop: '1px solid #e2e8f0', paddingTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span className="badge badge-blue" style={{ fontSize: '0.7rem' }}>{c.status}</span>
+                    <button 
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        if (window.confirm(`Delete listing for ${c.name} (${c.quantity_kg} kg)?`)) {
+                          await api.deleteCrop(c.id);
+                          loadData();
+                        }
+                      }}
+                      style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: '0.72rem', cursor: 'pointer', padding: '2px 6px' }}
+                      title="Remove Listing"
+                    >
+                      Delete
+                    </button>
+                  </div>
                   <button 
                     onClick={() => {
                       setSelectedCrop(c.name);
                       setSelectedLotQuantity(c.quantity_kg);
-                      setActiveTab('prices');
+                      setActiveTab('buyers');
                     }}
                     className="btn btn-secondary" 
-                    style={{ width: '100%', fontSize: '0.82rem', padding: '8px' }}
+                    style={{ padding: '6px 12px', fontSize: '0.78rem', color: '#16a34a', borderColor: '#bbf7d0' }}
                   >
-                    {t?.farmer?.bestMarketTitle || "View Best Markets"}
-                  </button>
-                  <button 
-                    onClick={() => setActiveTab('buyers')}
-                    className="btn btn-primary" 
-                    style={{ width: '100%', fontSize: '0.82rem', padding: '8px' }}
-                  >
-                    {language === 'mr' ? 'खरेदीदार शोधा' : (language === 'hi' ? 'खरीदार खोजें' : 'Find Buyers')}
+                    <span>Match Buyers →</span>
                   </button>
                 </div>
               </div>
@@ -325,109 +417,103 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
         </div>
       )}
 
-      {/* 5. TAB: Mandi Price Discovery & Profit Optimizer */}
+      {/* ========================================================================= */}
+      {/* 3. TAB: MARKET PRICES & FORECAST */}
+      {/* ========================================================================= */}
       {activeTab === 'prices' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           
-          {/* Mandi Rate Comparison Table */}
-          <div className="card" style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <div>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
-                  {t?.farmer?.mandiDiscoveryTitle || "Mandi Price Discovery & Comparison"} ({selectedCrop})
-                </h3>
-                <div style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                  {language === 'mr' ? '२५० किमी परिसरातील थेट एपीएमसी बाजार भाव' : (language === 'hi' ? '250 किमी दायरे में एपीएमसी मंडी भाव' : 'Live APMC rates within 250km radius')}
-                </div>
+          {/* Crop Selector Bar */}
+          <div className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>Select Commodity:</span>
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                {['Tomato', 'Onion', 'Potato', 'Wheat', 'Soybean', 'Cotton'].map(crp => (
+                  <button
+                    key={crp}
+                    onClick={() => setSelectedCrop(crp)}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: '8px',
+                      border: selectedCrop === crp ? '2px solid #16a34a' : '1px solid #cbd5e1',
+                      background: selectedCrop === crp ? '#dcfce7' : '#ffffff',
+                      color: selectedCrop === crp ? '#15803d' : '#475569',
+                      fontWeight: selectedCrop === crp ? 700 : 500,
+                      fontSize: '0.84rem',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {crp}
+                  </button>
+                ))}
               </div>
-              
-              <select 
-                value={selectedCrop} 
-                onChange={(e) => setSelectedCrop(e.target.value)}
-                style={{ background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', padding: '6px 12px', fontSize: '0.85rem', fontWeight: 700 }}
-              >
-                <option value="Tomato">Tomato (टोमॅटो / टमाटर)</option>
-                <option value="Onion">Onion (कांदा / प्याज)</option>
-                <option value="Potato">Potato (बटाटा / आलू)</option>
-                <option value="Wheat">Wheat (गहू / गेहूं)</option>
-                <option value="Soybean">Soybean (सोयाबीन)</option>
-              </select>
             </div>
 
-            <div className="table-container">
-              <table className="clean-table">
-                <thead>
-                  <tr>
-                    <th>{t?.farmer?.mandiName || "Mandi Name"}</th>
-                    <th>Min</th>
-                    <th>Max</th>
-                    <th>{t?.farmer?.grossPrice || "Modal Rate"}</th>
-                    <th>{t?.common?.distance || "Distance"}</th>
-                    <th>{t?.common?.status || "Trend"}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {marketPrices.map((m, idx) => (
-                    <tr key={idx}>
-                      <td style={{ fontWeight: 700, color: '#0f172a' }}>{m.mandi_name}</td>
-                      <td>₹{m.min_price}</td>
-                      <td>₹{m.max_price}</td>
-                      <td style={{ fontWeight: 800, color: '#16a34a' }}>₹{m.modal_price}/{t?.common?.kg || 'kg'}</td>
-                      <td style={{ color: '#64748b' }}>{m.distance_km} km</td>
-                      <td>
-                        <span className={m.price_trend === 'UP' ? 'badge badge-green' : 'badge badge-amber'}>
-                          {m.price_trend === 'UP' ? (language === 'mr' ? '▲ तेजी' : '▲ Rising') : (language === 'mr' ? '■ स्थिर' : '■ Steady')}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <button 
+              onClick={() => setActiveTab('markets')}
+              className="btn btn-secondary"
+              style={{ padding: '8px 14px', fontSize: '0.82rem', color: '#16a34a', borderColor: '#bbf7d0' }}
+            >
+              <span>Explore Maharashtra Market Directory →</span>
+            </button>
           </div>
 
-          {/* AI Best Market Net Profit Optimizer */}
+          {/* Best Market Net Profit Optimizer */}
           {bestMarket && (
-            <div className="card" style={{ padding: '24px', borderLeft: '4px solid #16a34a' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <DollarSign size={20} color="#16a34a" />
-                  <span>{t?.farmer?.bestMarketTitle || "AI Best Market & Net Profit Optimizer"}</span>
-                </h3>
-                <span className="badge badge-green">
-                  {language === 'mr' ? 'वाहतूक खर्च वजावट' : (language === 'hi' ? 'परिवहन कटौती सहित' : 'Smart Freight Deduction')}
-                </span>
-              </div>
-
-              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '16px', borderRadius: '12px', marginBottom: '16px' }}>
-                <div style={{ fontSize: '0.8rem', color: '#166534', fontWeight: 700 }}>
-                  🏆 {t?.farmer?.aiBestPick || "AI Best Market Choice"} ({selectedLotQuantity} {t?.common?.kg || 'KG'} {selectedCrop}):
-                </div>
-                <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#15803d', margin: '4px 0' }}>
-                  {bestMarket.best_market_name}
-                </div>
-                <div style={{ fontSize: '0.88rem', color: '#166534' }}>
-                  {t?.farmer?.netPayout || "Estimated Net Income"}: <strong>₹{bestMarket.best_net_income.toLocaleString()}</strong> (<strong>+₹{bestMarket.extra_profit}</strong> {t?.farmer?.extraIncome || "extra net profit vs nearest local mandi"})
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {bestMarket.comparison_table.map((row, idx) => (
-                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', background: row.is_best ? '#f0fdf4' : '#f8fafc', borderRadius: '8px', border: row.is_best ? '1px solid #86efac' : '1px solid #e2e8f0' }}>
-                    <div>
-                      <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.9rem' }}>{row.mandi_name}</div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                        {t?.farmer?.grossPrice || "Gross"} ₹{row.gross_revenue} – {t?.farmer?.transportDeduction || "Transport"} ₹{row.transport_cost}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 800, color: row.is_best ? '#15803d' : '#0f172a', fontSize: '0.95rem' }}>
-                        {t?.farmer?.netPayout || "Net"}: ₹{row.net_income.toLocaleString()}
-                      </div>
-                      {row.is_best && <span style={{ fontSize: '0.7rem', color: '#15803d', fontWeight: 700 }}>RECOMMENDED</span>}
-                    </div>
+            <div className="card" style={{ padding: '22px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+                <div>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: '0 0 4px', color: '#0f172a' }}>
+                    {t?.farmer?.bestMarketTitle || "Best Market & Net Profit Optimizer"}
+                  </h3>
+                  <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                    Calculates net revenue for <strong>{selectedLotQuantity} kg {selectedCrop}</strong> after deducting dynamic transport haulage.
                   </div>
-                ))}
+                </div>
+
+                <div style={{ background: '#dcfce7', padding: '8px 16px', borderRadius: '10px', border: '1px solid #bbf7d0', textAlign: 'right' }}>
+                  <div style={{ fontSize: '0.72rem', color: '#166534', fontWeight: 700, textTransform: 'uppercase' }}>Recommended Market</div>
+                  <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#15803d' }}>{bestMarket.best_market_name}</div>
+                  <div style={{ fontSize: '0.74rem', color: '#166534' }}>+₹{bestMarket.extra_profit} extra net income</div>
+                </div>
+              </div>
+
+              {/* Mandi Comparison Table */}
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                  <thead>
+                    <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left', color: '#64748b' }}>
+                      <th style={{ padding: '10px 12px' }}>Market Yard</th>
+                      <th style={{ padding: '10px 12px' }}>Modal Rate</th>
+                      <th style={{ padding: '10px 12px' }}>Distance</th>
+                      <th style={{ padding: '10px 12px' }}>Transport Cost</th>
+                      <th style={{ padding: '10px 12px' }}>Gross Revenue</th>
+                      <th style={{ padding: '10px 12px' }}>Net Realization</th>
+                      <th style={{ padding: '10px 12px' }}>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bestMarket.comparison_table?.map((row, rIdx) => (
+                      <tr key={rIdx} style={{ borderBottom: '1px solid #f1f5f9', background: row.is_best ? '#f0fdf4' : 'transparent' }}>
+                        <td style={{ padding: '12px', fontWeight: 700, color: '#0f172a' }}>{row.mandi_name}</td>
+                        <td style={{ padding: '12px', fontWeight: 700, color: '#16a34a' }}>₹{row.modal_price}/kg</td>
+                        <td style={{ padding: '12px', color: '#64748b' }}>{row.distance_km} km</td>
+                        <td style={{ padding: '12px', color: '#dc2626' }}>-₹{row.transport_cost}</td>
+                        <td style={{ padding: '12px', color: '#0f172a' }}>₹{row.gross_revenue}</td>
+                        <td style={{ padding: '12px', fontWeight: 800, color: row.is_best ? '#15803d' : '#0f172a', fontSize: '0.92rem' }}>
+                          ₹{row.net_income}
+                        </td>
+                        <td style={{ padding: '12px' }}>
+                          {row.is_best ? (
+                            <span className="badge badge-green" style={{ fontSize: '0.7rem' }}>Best Profit</span>
+                          ) : (
+                            <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>Alternative</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
@@ -435,336 +521,547 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
         </div>
       )}
 
-      {/* 6. TAB: Matched Buyers & Offers */}
+      {/* ========================================================================= */}
+      {/* 4. TAB: MAHARASHTRA MARKET DIRECTORY */}
+      {/* ========================================================================= */}
+      {activeTab === 'markets' && (
+        <MarketDirectory 
+          language={language} 
+          t={t} 
+          onSelectMarketForDeal={(mktId) => console.log("Selected market for deal", mktId)} 
+        />
+      )}
+
+      {/* ========================================================================= */}
+      {/* 5. TAB: BUYERS & SMART MATCHING */}
+      {/* ========================================================================= */}
       {activeTab === 'buyers' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '20px' }}>
-          
-          {/* AI Matched Buyers */}
-          <div className="card" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '16px' }}>
-              🤝 {t?.farmer?.matchedBuyersTitle || "AI-Matched Verified Buyers"}
-            </h3>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {matchedBuyers.map((b) => (
-                <div key={b.requirement_id} className="card" style={{ padding: '16px', background: '#f8fafc' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <span style={{ fontWeight: 800, fontSize: '0.98rem' }}>{b.buyer_name}</span>
-                        <ShieldCheck size={15} color="#16a34a" />
-                      </div>
-                      <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
-                        {b.quantity_needed_kg} {t?.common?.kg || 'KG'} {b.crop_name} • Max: ₹{b.max_offered_price}/{t?.common?.kg || 'kg'}
-                      </div>
-                      <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '2px' }}>
-                        {b.buyer_location}
-                      </div>
-                    </div>
-
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#16a34a' }}>
-                        {b.match_score}%
-                      </div>
-                      <span style={{ fontSize: '0.7rem', color: '#64748b' }}>AI Match</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              {t?.farmer?.matchedBuyersTitle || "Smart Matched Verified Buyers"}
+            </h2>
+            <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              Verified retail and institutional buyers actively procuring ready harvests in Maharashtra.
             </div>
           </div>
 
-          {/* Incoming Buyer Offers */}
-          <div className="card" style={{ padding: '24px' }}>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '16px' }}>
-              📬 {language === 'mr' ? 'प्राप्त खरेदीदार ऑफर्स आणि घासाघीस' : (language === 'hi' ? 'प्राप्त खरीद प्रस्ताव एवं मोलभाव' : 'Received Direct Offers & Negotiations')}
-            </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
+            {matchedBuyers.map((b, idx) => (
+              <div key={idx} className="card" style={{ padding: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                  <div>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 2px', color: '#0f172a' }}>
+                      {b.buyer_name}
+                    </h3>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>📍 {b.buyer_location}</div>
+                  </div>
+                  <span className="badge badge-green" style={{ fontSize: '0.7rem' }}>
+                    {b.match_score}% Match
+                  </span>
+                </div>
 
-            {offers.length === 0 ? (
-              <div style={{ color: '#64748b', textAlign: 'center', padding: '30px' }}>
-                {t?.common?.noData || "No pending buyer offers at this time."}
+                <div style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: '8px', margin: '12px 0', fontSize: '0.82rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <span style={{ color: '#64748b' }}>Demand:</span>
+                    <strong style={{ color: '#0f172a' }}>{b.quantity_needed_kg} kg {b.crop_name}</strong>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ color: '#64748b' }}>Offering Rate:</span>
+                    <strong style={{ color: '#16a34a' }}>Up to ₹{b.max_offered_price}/kg</strong>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+                  <button 
+                    onClick={() => {
+                      setActiveNegotiateOffer({
+                        id: b.requirement_id,
+                        crop_name: b.crop_name,
+                        buyer_name: b.buyer_name,
+                        proposed_price_per_kg: b.max_offered_price,
+                        quantity_kg: 500
+                      });
+                    }}
+                    className="btn btn-primary" 
+                    style={{ flex: 1, padding: '8px 12px', fontSize: '0.82rem', justifyContent: 'center' }}
+                  >
+                    <span>Send Offer / Counter</span>
+                  </button>
+                </div>
               </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                {offers.map((off) => (
-                  <div key={off.id} className="card" style={{ padding: '18px', borderLeft: '4px solid #d97706', background: '#ffffff' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: '1rem', color: '#0f172a' }}>{off.buyer_name}</div>
-                        <div style={{ fontSize: '0.85rem', color: '#475569', marginTop: '4px' }}>
-                          {t?.farmer?.expectedPrice || "Offered"}: <strong>₹{off.proposed_price_per_kg}/{t?.common?.kg || 'KG'}</strong> for {off.quantity_kg} {t?.common?.kg || 'KG'} {off.crop_name}
-                        </div>
-                        <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#16a34a', marginTop: '4px' }}>
-                          {t?.common?.total || "Total Payout"}: ₹{off.total_amount.toLocaleString()}
-                        </div>
-                      </div>
-                      <span className={off.status === 'ACCEPTED' ? 'badge badge-green' : 'badge badge-amber'}>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 6. TAB: NEGOTIATIONS & OFFERS */}
+      {/* ========================================================================= */}
+      {activeTab === 'negotiations' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              Active Deal Negotiations & Offers
+            </h2>
+            <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              Review transparent offers, send counter-proposals, and lock confirmed orders.
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            {offers.map(off => (
+              <div key={off.id} className="card" style={{ padding: '18px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
+                        {off.crop_name} • {off.quantity_kg} kg
+                      </span>
+                      <span className={`badge ${off.status === 'ACCEPTED' ? 'badge-green' : 'badge-amber'}`}>
                         {off.status}
                       </span>
                     </div>
+                    <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '3px' }}>
+                      Buyer: <strong>{off.buyer_name || "ABC Foods"}</strong> • Proposed Rate: <strong style={{ color: '#16a34a' }}>₹{off.proposed_price_per_kg}/kg</strong> • Total: ₹{off.total_amount}
+                    </div>
+                  </div>
 
+                  <div style={{ display: 'flex', gap: '8px' }}>
                     {off.status !== 'ACCEPTED' && (
-                      <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
+                      <>
                         <button 
-                          className="btn btn-primary" 
-                          style={{ padding: '8px 16px', fontSize: '0.82rem' }}
                           onClick={() => handleAcceptOffer(off.id)}
+                          className="btn btn-primary" 
+                          style={{ padding: '8px 14px', fontSize: '0.82rem' }}
                         >
-                          <CheckCircle size={14} /> {t?.farmer?.acceptOffer || "Accept Offer"}
+                          {t?.farmer?.acceptOffer || "Accept Deal"}
                         </button>
                         <button 
-                          className="btn btn-secondary" 
-                          style={{ padding: '8px 16px', fontSize: '0.82rem' }}
                           onClick={() => {
                             setActiveNegotiateOffer(off);
-                            setCounterPrice(off.proposed_price_per_kg + 1);
+                            setCounterPrice(off.proposed_price_per_kg + 2);
                           }}
+                          className="btn btn-secondary" 
+                          style={{ padding: '8px 14px', fontSize: '0.82rem', color: '#16a34a', borderColor: '#bbf7d0' }}
                         >
-                          <MessageSquare size={14} /> {t?.farmer?.negotiate || "Counter Offer"}
+                          {t?.farmer?.negotiate || "Counter-Offer"}
                         </button>
-                      </div>
+                      </>
                     )}
                   </div>
-                ))}
+                </div>
               </div>
-            )}
+            ))}
           </div>
-
         </div>
       )}
 
-      {/* 7. TAB: Active Orders & Escrow */}
+      {/* ========================================================================= */}
+      {/* 7. TAB: ORDERS */}
+      {/* ========================================================================= */}
       {activeTab === 'orders' && (
-        <div className="card" style={{ padding: '24px' }}>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '16px' }}>
-            📦 {t?.farmer?.ordersTitle || "Active Orders & Escrow Tracking"}
-          </h2>
-
-          {orders.length === 0 ? (
-            <div style={{ color: '#64748b', textAlign: 'center', padding: '30px' }}>
-              {t?.common?.noData || "No active shipments. Confirmed buyer offers will appear here automatically."}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              {t?.farmer?.ordersTitle || "Active Orders & Delivery Milestones"}
+            </h2>
+            <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              10-step milestone tracking from deal creation to payment settlement.
             </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {orders.map((ord) => (
-                <div key={ord.id} className="card" style={{ padding: '20px', borderLeft: '4px solid #16a34a', background: '#f8fafc' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-                    <div>
-                      <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
-                        Order #{ord.id}: {ord.quantity_kg} {t?.common?.kg || 'KG'} {ord.crop_name}
-                      </h3>
-                      <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '4px' }}>
-                        Buyer: <strong>{ord.buyer_name}</strong> • Transporter: <strong>{ord.transporter_name}</strong>
-                      </div>
-                      <div style={{ fontSize: '0.9rem', color: '#15803d', fontWeight: 700, marginTop: '4px' }}>
-                        Crop Value: ₹{ord.crop_total_amount.toLocaleString()} • Freight: ₹{ord.transport_fee}
-                      </div>
-                    </div>
+          </div>
 
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <span className="badge badge-green">
-                        <ShieldCheck size={13} /> Escrow: ₹{ord.total_order_amount.toLocaleString()} ({ord.escrow_status})
-                      </span>
-                      <span className="badge badge-blue">
-                        Delivery OTP: {ord.delivery_otp}
-                      </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            {orders.map(ord => (
+              <div key={ord.id} className="card" style={{ padding: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '12px' }}>
+                  <div>
+                    <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
+                      Order #{ord.id} • {ord.crop_name}
+                    </span>
+                    <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                      Buyer: {ord.buyer_name || "ABC Foods"} • Quantity: {ord.quantity_kg} kg @ ₹{ord.crop_price_per_kg}/kg
                     </div>
                   </div>
-
-                  {/* Step-by-step Progression */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px', marginTop: '16px' }}>
-                    {[
-                      { step: 'CREATED', label: t?.farmer?.stepBooked || '1. Deal Locked' },
-                      { step: 'TRANSPORT_ASSIGNED', label: t?.farmer?.stepTransporter || '2. Transport Assigned' },
-                      { step: 'IN_TRANSIT', label: t?.farmer?.stepInTransit || '3. In Transit' },
-                      { step: 'DELIVERED', label: t?.farmer?.stepDelivered || '4. Delivered' },
-                      { step: 'COMPLETED', label: t?.farmer?.escrowReleasedBadge || '5. Payment Released' }
-                    ].map((st, idx) => {
-                      const isDone = idx <= getMilestoneIndex(ord.order_status, ord.escrow_status);
-                      return (
-                        <div key={st.step} style={{ background: isDone ? '#dcfce7' : '#ffffff', border: isDone ? '1px solid #86efac' : '1px solid #e2e8f0', padding: '10px', borderRadius: '8px', textAlign: 'center' }}>
-                          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: isDone ? '#15803d' : '#64748b' }}>
-                            {st.label}
-                          </div>
-                          <div style={{ fontSize: '0.7rem', color: isDone ? '#15803d' : '#94a3b8', marginTop: '2px' }}>
-                            {isDone ? (t?.common?.completed || '✓ Completed') : (t?.common?.pending || 'Pending')}
-                          </div>
-                        </div>
-                      );
-                    })}
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#16a34a' }}>₹{ord.total_order_amount}</div>
+                    <span className="badge badge-green">Escrow {ord.escrow_status}</span>
                   </div>
+                </div>
 
+                <div style={{ background: '#f8fafc', padding: '12px 14px', borderRadius: '8px', marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.82rem' }}>
+                  <span>Delivery OTP: <strong style={{ color: '#0f172a', letterSpacing: '1px' }}>{ord.delivery_otp}</strong></span>
+                  <span style={{ color: '#64748b' }}>Transporter: {ord.transporter_name || "Sanjay Shinde (Shinde Roadlines)"}</span>
+                </div>
+
+                {/* Milestones */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {['Deal Created', 'Transporter Assigned', 'In Transit', 'Arrived', 'Delivered & Released'].map((st, sIdx) => {
+                    const activeIdx = getMilestoneIndex(ord.order_status, ord.escrow_status);
+                    const isDone = sIdx <= activeIdx;
+                    return (
+                      <div key={sIdx} style={{ flex: 1, textAlign: 'center' }}>
+                        <div style={{ height: '6px', borderRadius: '3px', background: isDone ? '#16a34a' : '#cbd5e1', marginBottom: '6px' }}></div>
+                        <span style={{ fontSize: '0.72rem', fontWeight: isDone ? 700 : 500, color: isDone ? '#15803d' : '#94a3b8' }}>
+                          {st}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 8. TAB: LOGISTICS */}
+      {/* ========================================================================= */}
+      {activeTab === 'logistics' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              Rural Logistics & Transport Linkage
+            </h2>
+            <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              Connect with verified commercial haulers across Pune, Satara, and Nashik clusters.
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
+            <div className="card" style={{ padding: '18px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                <div>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 2px', color: '#0f172a' }}>Shinde Roadlines (Sanjay Shinde)</h3>
+                  <div style={{ fontSize: '0.78rem', color: '#64748b' }}>📍 Hadapsar, Pune • Vehicle: MH-12-AB-5678</div>
+                </div>
+                <span className="badge badge-green">Verified Carrier</span>
+              </div>
+              <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '8px', margin: '12px 0', fontSize: '0.82rem' }}>
+                <div>Capacity: <strong>1.5 Ton Mini Truck</strong></div>
+                <div>Coverage: <strong>Pune, Navi Mumbai, Nashik</strong></div>
+                <div>Standard Fare: <strong>₹350 base + ₹16.5/km</strong></div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                <button className="btn btn-secondary" style={{ flex: 1, padding: '8px', fontSize: '0.82rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+                  <Phone size={14} /> <span>Call Driver</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 9. TAB: STORAGE & WAREHOUSING */}
+      {/* ========================================================================= */}
+      {activeTab === 'storage' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                {t?.storage?.title || "Cold Storage & Warehouse Directory"}
+              </h2>
+              <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                {t?.storage?.subtitle || "Reserve climate-controlled storage and warehouse space across Maharashtra."}
+              </div>
+            </div>
+          </div>
+
+          {/* Active Reservations */}
+          {storageBookings.length > 0 && (
+            <div className="card" style={{ padding: '18px', background: '#f0fdf4', borderLeft: '4px solid #16a34a' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#166534', marginBottom: '8px' }}>
+                {t?.storage?.myBookingsTitle || "My Active Storage Reservations"}
+              </div>
+              {storageBookings.map((sb, idx) => (
+                <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem', color: '#14532d' }}>
+                  <span>{sb.crop_name} ({sb.quantity_quintals} Quintals) at <strong>{sb.warehouse_name}</strong></span>
+                  <span className="badge badge-green">Confirmed</span>
                 </div>
               ))}
             </div>
           )}
+
+          {/* Available Warehouses */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '16px' }}>
+            {warehouses.map(w => (
+              <div key={w.id} className="card" style={{ padding: '18px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1rem', fontWeight: 800, margin: '0 0 2px', color: '#0f172a' }}>{w.name}</h3>
+                      <div style={{ fontSize: '0.78rem', color: '#64748b' }}>📍 {w.taluka}, {w.district}</div>
+                    </div>
+                    <span className="badge badge-blue">{w.warehouse_type === 'COLD_STORAGE' ? 'Cold Storage' : 'Dry Warehouse'}</span>
+                  </div>
+
+                  <div style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: '8px', margin: '12px 0', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: '#64748b' }}>Available Space:</span>
+                      <strong>{w.available_mt} / {w.capacity_mt} MT</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: '#64748b' }}>Temp Range:</span>
+                      <strong>{w.temperature_range}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ color: '#64748b' }}>Tariff:</span>
+                      <strong style={{ color: '#16a34a' }}>₹{w.rate_per_quintal_per_month}/Qtl/month</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => {
+                    setSelectedWarehouse(w);
+                    setShowStorageModal(true);
+                  }}
+                  className="btn btn-primary" 
+                  style={{ width: '100%', padding: '8px 12px', fontSize: '0.82rem', justifyContent: 'center' }}
+                >
+                  <span>{t?.storage?.bookBtn || "Book Storage Space"}</span>
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* MODAL 1: Register Crop with AI Quality Scan */}
+      {/* ========================================================================= */}
+      {/* 10. TAB: PAYMENTS & SETTLEMENT */}
+      {/* ========================================================================= */}
+      {activeTab === 'payments' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+              Guaranteed Escrow Payments & Receipts
+            </h2>
+            <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              All trades are protected with 100% upfront escrow deposit released instantly upon OTP verification.
+            </div>
+          </div>
+
+          <div className="card" style={{ padding: '20px' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '12px', color: '#0f172a' }}>
+              Settlement Statements & Invoices
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {orders.map(ord => (
+                <div key={ord.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '0.84rem' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, color: '#0f172a' }}>Order #{ord.id} — {ord.crop_name}</div>
+                    <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Buyer: {ord.buyer_name || "ABC Foods"} • Disbursed to Bank HDFC***6789</div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontWeight: 800, color: '#16a34a', fontSize: '1rem' }}>₹{ord.total_order_amount}</div>
+                    <span className="badge badge-green" style={{ fontSize: '0.68rem' }}>Escrow {ord.escrow_status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: ADD CROP (with Digital Quality Assessment) */}
+      {/* ========================================================================= */}
       {showAddModal && (
         <div className="modal-overlay">
-          <div className="modal-content animate-fade-in">
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '16px', color: '#0f172a' }}>
-              🌾 {t?.farmer?.addCropBtn || "Register Crop for Sale"}
+          <div className="modal-content animate-fade-in" style={{ maxWidth: '480px' }}>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '14px', color: '#0f172a' }}>
+              Register Crop Lot for Sale
             </h3>
 
-            <form onSubmit={handleAddCropSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+            <form onSubmit={handleAddCropSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label className="form-label">{t?.common?.selectCrop || "Crop Name"}</label>
-                <select 
-                  className="form-input"
-                  value={newCropName}
-                  onChange={(e) => setNewCropName(e.target.value)}
-                >
-                  <option value="Tomato">Tomato (टमाटर / टोमॅटो)</option>
-                  <option value="Onion">Onion (प्याज / कांदा)</option>
-                  <option value="Potato">Potato (आलू / बटाटा)</option>
-                  <option value="Wheat">Wheat (गेहूं / गहू)</option>
-                  <option value="Soybean">Soybean (सोयाबीन)</option>
+                <label className="form-label">Crop Name</label>
+                <select className="form-input" value={newCropName} onChange={(e) => setNewCropName(e.target.value)}>
+                  <option value="Tomato">Tomato</option>
+                  <option value="Onion">Onion</option>
+                  <option value="Potato">Potato</option>
+                  <option value="Wheat">Wheat</option>
+                  <option value="Soybean">Soybean</option>
+                  <option value="Cotton">Cotton</option>
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                <div>
-                  <label className="form-label">{t?.farmer?.quantity || "Quantity"} (KG)</label>
-                  <input 
-                    type="number" 
-                    className="form-input"
-                    value={newCropQty}
-                    onChange={(e) => setNewCropQty(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="form-label">{t?.farmer?.expectedPrice || "Target Price"} (₹/KG)</label>
-                  <input 
-                    type="number" 
-                    className="form-input"
-                    value={newCropPrice}
-                    onChange={(e) => setNewCropPrice(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
               <div>
-                <label className="form-label">{language === 'mr' ? 'पिकाचा प्रकार / वाण' : (language === 'hi' ? 'फसल किस्म / वैरायटी' : 'Crop Variety / Strain')}</label>
-                <input 
-                  type="text" 
-                  className="form-input"
-                  value={newCropVariety}
-                  onChange={(e) => setNewCropVariety(e.target.value)}
-                />
+                <label className="form-label">Variety</label>
+                <input className="form-input" value={newCropVariety} onChange={(e) => setNewCropVariety(e.target.value)} />
               </div>
 
-              {/* AI Quality Optical Scan Section */}
-              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '14px' }}>
-                <input 
-                  type="file" 
-                  id="farmerCropPhotoInput" 
-                  accept="image/*" 
-                  onChange={(e) => {
-                    if (e.target.files && e.target.files[0]) {
-                      handleAiScan(e.target.files[0]);
-                    }
-                  }} 
-                  style={{ display: 'none' }} 
-                />
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#15803d', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <Camera size={16} /> {t?.farmer?.aiScanModalTitle || "AI Optical Crop Quality Analysis"}
-                  </div>
-                  
-                  <div style={{ display: 'flex', gap: '6px' }}>
-                    <button 
-                      type="button" 
-                      className="btn btn-secondary" 
-                      style={{ padding: '6px 10px', fontSize: '0.78rem', background: '#ffffff' }}
-                      onClick={() => document.getElementById('farmerCropPhotoInput').click()}
-                      disabled={aiQualityScanning}
-                    >
-                      📁 Upload Photo
-                    </button>
-                    <button 
-                      type="button" 
-                      className="btn btn-primary" 
-                      style={{ padding: '6px 12px', fontSize: '0.78rem' }}
-                      onClick={() => handleAiScan(null)}
-                      disabled={aiQualityScanning}
-                    >
-                      {aiQualityScanning ? (t?.farmer?.scanning || "Analyzing Pixels...") : (t?.farmer?.aiScanBtn || "📸 Instant Scan")}
-                    </button>
-                  </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="form-label">Quantity (kg)</label>
+                  <input type="number" className="form-input" value={newCropQty} onChange={(e) => setNewCropQty(e.target.value)} required />
                 </div>
+                <div>
+                  <label className="form-label">Target Price (₹/kg)</label>
+                  <input type="number" className="form-input" value={newCropPrice} onChange={(e) => setNewCropPrice(e.target.value)} required />
+                </div>
+              </div>
 
-                {aiQualityResult && (
-                  <div style={{ fontSize: '0.82rem', color: '#334155', borderTop: '1px solid #e2e8f0', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <span><strong>{t?.farmer?.aiGrade || "Estimated Grade"}:</strong> <span style={{ color: '#16a34a', fontWeight: 800 }}>{aiQualityResult.estimated_grade}</span></span>
-                      <span className="badge badge-green">{t?.farmer?.confidence || "Confidence"}: {aiQualityResult.confidence_pct}%</span>
+              {/* Digital Quality Assessment Trigger */}
+              <div style={{ border: '1px dashed #bbf7d0', padding: '14px', borderRadius: '8px', background: '#f0fdf4', textAlign: 'center' }}>
+                <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#166534', marginBottom: '4px' }}>
+                  Digital Optical Quality Assessment
+                </div>
+                <div style={{ fontSize: '0.76rem', color: '#64748b', marginBottom: '10px' }}>
+                  Estimate Grade A/B/C optical grade before listing to maximize buyer offers.
+                </div>
+                <button 
+                  type="button" 
+                  onClick={() => handleQualityScan()}
+                  className="btn btn-secondary"
+                  disabled={qualityScanning}
+                  style={{ padding: '6px 14px', fontSize: '0.8rem', color: '#15803d', borderColor: '#bbf7d0', background: '#ffffff' }}
+                >
+                  <Camera size={15} color="#16a34a" />
+                  <span>{qualityScanning ? "Analyzing..." : "Run Quality Scan"}</span>
+                </button>
+
+                {qualityResult && (
+                  <div style={{ marginTop: '10px', textAlign: 'left', background: '#ffffff', padding: '10px', borderRadius: '6px', fontSize: '0.78rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#15803d' }}>
+                      <span>Certified Grade:</span>
+                      <span>{qualityResult.estimated_grade} ({qualityResult.confidence_pct}%)</span>
                     </div>
-                    <div>• <strong>{t?.farmer?.colorUniformity || "Color Uniformity"}:</strong> {aiQualityResult.attributes?.color_uniformity}</div>
-                    <div>• <strong>{t?.farmer?.surfaceDefects || "Surface Defects"}:</strong> {aiQualityResult.attributes?.surface_defects}</div>
-                    <div>• <strong>{t?.farmer?.firmness || "Firmness"}:</strong> {aiQualityResult.attributes?.firmness}</div>
-                    {aiQualityResult.pixel_telemetry && (
-                      <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '4px', background: '#f1f5f9', padding: '4px 8px', borderRadius: '4px' }}>
-                        CV Telemetry: {aiQualityResult.pixel_telemetry.resolution} • R:{aiQualityResult.pixel_telemetry.r_mean} G:{aiQualityResult.pixel_telemetry.g_mean} B:{aiQualityResult.pixel_telemetry.b_mean}
-                      </div>
-                    )}
+                    <div style={{ color: '#64748b', marginTop: '2px' }}>
+                      {qualityResult.attributes?.color_uniformity} • {qualityResult.attributes?.firmness}
+                    </div>
                   </div>
                 )}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setShowAddModal(false)}>
-                  {t?.common?.cancel || "Cancel"}
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button type="button" onClick={() => setShowAddModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
+                  Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  {t?.farmer?.addCropBtn || "List Crop"}
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                  Publish Listing
                 </button>
               </div>
-
             </form>
           </div>
         </div>
       )}
 
-      {/* MODAL 2: Counter Negotiation Modal */}
+      {/* ========================================================================= */}
+      {/* MODAL: COUNTER-OFFER NEGOTIATION */}
+      {/* ========================================================================= */}
       {activeNegotiateOffer && (
         <div className="modal-overlay">
-          <div className="modal-content animate-fade-in">
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '12px', color: '#0f172a' }}>
-              💬 {t?.farmer?.counterModalTitle || "Counter-Offer"} ({activeNegotiateOffer.buyer_name})
+          <div className="modal-content animate-fade-in" style={{ maxWidth: '440px' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '12px', color: '#0f172a' }}>
+              {t?.farmer?.counterModalTitle || "Negotiate / Send Counter-Offer"}
             </h3>
-            <p style={{ fontSize: '0.88rem', color: '#64748b' }}>
-              {t?.farmer?.currentBuyerOffer || "Buyer offered"}: <strong>₹{activeNegotiateOffer.proposed_price_per_kg}/{t?.common?.kg || 'kg'}</strong> for {activeNegotiateOffer.quantity_kg} {t?.common?.kg || 'KG'} {activeNegotiateOffer.crop_name}.
-            </p>
 
-            <form onSubmit={handleSendCounter} style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '14px' }}>
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', marginBottom: '14px', fontSize: '0.84rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <span style={{ color: '#64748b' }}>Buyer:</span>
+                <strong>{activeNegotiateOffer.buyer_name || "ABC Foods"}</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                <span style={{ color: '#64748b' }}>Current Offer:</span>
+                <strong style={{ color: '#16a34a' }}>₹{activeNegotiateOffer.proposed_price_per_kg}/kg</strong>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#64748b' }}>Quantity:</span>
+                <strong>{activeNegotiateOffer.quantity_kg} kg</strong>
+              </div>
+            </div>
+
+            <form onSubmit={handleSendCounter} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div>
-                <label className="form-label">{t?.farmer?.enterCounterPrice || "Your Proposed Counter Price (₹/KG)"}</label>
+                <label className="form-label">{t?.farmer?.enterCounterPrice || "Your Counter Price (₹/kg)"}</label>
                 <input 
-                  type="number"
-                  className="form-input"
-                  value={counterPrice}
-                  onChange={(e) => setCounterPrice(e.target.value)}
-                  placeholder="e.g. 31"
-                  required
+                  type="number" 
+                  step="0.5" 
+                  className="form-input" 
+                  value={counterPrice} 
+                  onChange={(e) => setCounterPrice(e.target.value)} 
+                  required 
                 />
               </div>
 
-              <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', fontSize: '0.85rem', color: '#334155' }}>
-                {t?.farmer?.netPayout || "Revised Payout"}: <strong>₹{(Number(counterPrice) * activeNegotiateOffer.quantity_kg || 0).toLocaleString()}</strong>
+              <div>
+                <label className="form-label">Note for Buyer (Optional)</label>
+                <input 
+                  type="text" 
+                  className="form-input" 
+                  value={counterNote} 
+                  onChange={(e) => setCounterNote(e.target.value)} 
+                  placeholder="e.g. Premium Grade A lot ready for dispatch." 
+                />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setActiveNegotiateOffer(null)}>
-                  {t?.common?.cancel || "Cancel"}
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button type="button" onClick={() => setActiveNegotiateOffer(null)} className="btn btn-secondary" style={{ flex: 1 }}>
+                  Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  {t?.farmer?.sendCounterBtn || "Send Counter Offer"}
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                  {t?.farmer?.sendCounterBtn || "Send Counter-Offer"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL: STORAGE RESERVATION */}
+      {/* ========================================================================= */}
+      {showStorageModal && selectedWarehouse && (
+        <div className="modal-overlay">
+          <div className="modal-content animate-fade-in" style={{ maxWidth: '440px' }}>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '12px', color: '#0f172a' }}>
+              {t?.storage?.bookingModalTitle || "Reserve Storage Space"}
+            </h3>
+
+            <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', marginBottom: '14px', fontSize: '0.84rem' }}>
+              <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>{selectedWarehouse.name}</div>
+              <div style={{ color: '#64748b' }}>Tariff: ₹{selectedWarehouse.rate_per_quintal_per_month}/Quintal/month</div>
+            </div>
+
+            <form onSubmit={handleBookStorage} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label className="form-label">{t?.storage?.selectCropPrompt || "Crop to Store"}</label>
+                <select className="form-input" value={storageCrop} onChange={(e) => setStorageCrop(e.target.value)}>
+                  <option value="Tomato">Tomato</option>
+                  <option value="Onion">Onion</option>
+                  <option value="Potato">Potato</option>
+                  <option value="Wheat">Wheat</option>
+                  <option value="Soybean">Soybean</option>
+                </select>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div>
+                  <label className="form-label">{t?.storage?.quantityPrompt || "Quantity (Quintals)"}</label>
+                  <input type="number" className="form-input" value={storageQty} onChange={(e) => setStorageQty(e.target.value)} required />
+                </div>
+                <div>
+                  <label className="form-label">{t?.storage?.durationPrompt || "Duration (Months)"}</label>
+                  <input type="number" min="1" max="12" className="form-input" value={storageMonths} onChange={(e) => setStorageMonths(e.target.value)} required />
+                </div>
+              </div>
+
+              <div style={{ background: '#ecfdf5', padding: '10px 12px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.88rem' }}>
+                <span style={{ color: '#065f46', fontWeight: 600 }}>Estimated Total Rent:</span>
+                <strong style={{ color: '#15803d', fontSize: '1.05rem' }}>
+                  ₹{Number(storageQty) * selectedWarehouse.rate_per_quintal_per_month * Number(storageMonths)}
+                </strong>
+              </div>
+
+              <div style={{ display: 'flex', gap: '10px', marginTop: '10px' }}>
+                <button type="button" onClick={() => setShowStorageModal(false)} className="btn btn-secondary" style={{ flex: 1 }}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" style={{ flex: 1 }}>
+                  {t?.storage?.confirmBookingBtn || "Confirm Reservation"}
                 </button>
               </div>
             </form>

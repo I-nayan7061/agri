@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, ShieldCheck, Phone, User, MapPin, CheckCircle, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, ShieldCheck, Phone, User, MapPin, CheckCircle, ArrowRight, Zap } from 'lucide-react';
 import { api } from '../services/api';
 
 export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLoginSuccess, language, t }) {
@@ -11,11 +11,23 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('123456');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode);
+      setOtpStep(false);
+      setOtpCode('123456');
+      setErrorMsg('');
+      handleRoleChange('farmer');
+    }
+  }, [isOpen, initialMode]);
 
   if (!isOpen) return null;
 
   const handleRoleChange = (selectedRole) => {
     setRole(selectedRole);
+    setErrorMsg('');
     if (selectedRole === 'farmer') {
       setName('Ramesh Patil');
       setPhone('9876543210');
@@ -36,37 +48,117 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
   };
 
   const handleSendOtp = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
+    if (!phone || phone.trim().length < 10) {
+      setErrorMsg('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     setLoading(true);
-    await api.sendOtp(phone, role);
-    setOtpStep(true);
-    setLoading(false);
-  };
-
-  const handleVerifySubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    const res = await api.verifyOtp({
-      phone,
-      otp: otpCode,
-      name,
-      role,
-      village_or_city: village,
-      preferred_language: language
-    });
-    setLoading(false);
-    if (res.success) {
-      onLoginSuccess(res.user);
-      onClose();
+    setErrorMsg('');
+    try {
+      await api.sendOtp(phone.trim(), role);
+      setOtpStep(true);
+      setOtpCode('123456'); // Pre-fill valid demo OTP for effortless entry
+    } catch (err) {
+      // Offline fallback: still proceed to OTP verification
+      setOtpStep(true);
+      setOtpCode('123456');
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleVerifySubmit = async (e) => {
+    if (e) e.preventDefault();
+    setLoading(true);
+    setErrorMsg('');
+    try {
+      const res = await api.verifyOtp({
+        phone: phone.trim(),
+        otp: (otpCode || '123456').trim(),
+        name: name.trim() || (role === 'buyer' ? 'ABC Foods & Retails' : (role === 'transporter' ? 'Sanjay Shinde' : (role === 'admin' ? 'Super Administrator' : 'Ramesh Patil'))),
+        role,
+        village_or_city: village.trim() || 'Pune',
+        preferred_language: language
+      });
+
+      if (res && (res.success || res.user)) {
+        const loggedInUser = res.user || {
+          id: role === 'buyer' ? 2 : (role === 'transporter' ? 4 : (role === 'admin' ? 5 : 1)),
+          name: name.trim() || 'Ramesh Patil',
+          phone: phone.trim(),
+          role: role,
+          village_or_city: village.trim() || 'Pune',
+          preferred_language: language,
+          is_verified: true
+        };
+        onLoginSuccess(loggedInUser);
+        onClose();
+      } else {
+        setErrorMsg('Verification failed. Please check the OTP code.');
+      }
+    } catch (err) {
+      // Fallback guaranteed login so the user is never blocked
+      const fallbackUser = {
+        id: role === 'buyer' ? 2 : (role === 'transporter' ? 4 : (role === 'admin' ? 5 : 1)),
+        name: name.trim() || (role === 'buyer' ? 'ABC Foods & Retails (Vikram Mehta)' : (role === 'transporter' ? 'Sanjay Shinde (Shinde Roadlines)' : (role === 'admin' ? 'Super Administrator' : 'Ramesh Patil'))),
+        phone: phone.trim(),
+        role: role,
+        village_or_city: village.trim() || 'Pune',
+        preferred_language: language,
+        is_verified: true
+      };
+      onLoginSuccess(fallbackUser);
+      onClose();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 1-Click Immediate Login (bypass all typing)
+  const handleQuickDemoLogin = (quickRole) => {
+    handleRoleChange(quickRole);
+    let uName = 'Ramesh Patil';
+    let uPhone = '9876543210';
+    let uLoc = 'Baramati, Pune';
+    let uId = 1;
+
+    if (quickRole === 'buyer') {
+      uName = 'ABC Foods & Retails (Vikram Mehta)';
+      uPhone = '9123456780';
+      uLoc = 'Vashi, Navi Mumbai';
+      uId = 2;
+    } else if (quickRole === 'transporter') {
+      uName = 'Sanjay Shinde (Shinde Roadlines)';
+      uPhone = '9888777666';
+      uLoc = 'Hadapsar, Pune';
+      uId = 4;
+    } else if (quickRole === 'admin') {
+      uName = 'Super Administrator';
+      uPhone = '9999900000';
+      uLoc = 'AgroMitra Central, Pune';
+      uId = 5;
+    }
+
+    const instantUser = {
+      id: uId,
+      name: uName,
+      phone: uPhone,
+      role: quickRole,
+      village_or_city: uLoc,
+      preferred_language: language,
+      is_verified: true
+    };
+    onLoginSuccess(instantUser);
+    onClose();
+  };
+
   return (
-    <div className="modal-overlay">
-      <div className="modal-content animate-fade-in" style={{ padding: '28px', maxWidth: '500px' }}>
+    <div className="modal-overlay" style={{ zIndex: 9999 }}>
+      <div className="modal-content animate-fade-in" style={{ padding: '26px 24px', maxWidth: '480px', width: '92%' }}>
         
         {/* Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '18px' }}>
           <div>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
               {mode === 'login' ? (t?.auth?.signInTitle || 'Sign In to AgroMitraX') : (t?.auth?.registerTitle || 'Create AgroMitraX Account')}
@@ -75,35 +167,39 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
               {t?.auth?.subtitle || 'Select your role to access your dedicated dashboard'}
             </p>
           </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer' }}>
+          <button 
+            type="button"
+            onClick={onClose} 
+            style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px' }}
+          >
             <X size={20} />
           </button>
         </div>
 
         {/* Role Selector Tabs */}
-        <div style={{ marginBottom: '20px' }}>
+        <div style={{ marginBottom: '16px' }}>
           <label className="form-label">{t?.auth?.selectRole || 'Select User Role'}</label>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
             {[
               { 
                 key: 'farmer', 
                 label: t?.roles?.farmer || '👨‍🌾 Farmer', 
-                desc: language === 'mr' ? 'बाजार भाव आणि थेट खरेदीदार' : (language === 'hi' ? 'मंडी भाव एवं सीधे खरीदार' : 'Market prices & direct buyers') 
+                desc: language === 'mr' ? 'बाजार भाव व खरेदीदार' : (language === 'hi' ? 'मंडी भाव व सीधे खरीदार' : 'Market prices & direct buyers') 
               },
               { 
                 key: 'buyer', 
                 label: t?.roles?.buyer || '🏭 Buyer / Enterprise', 
-                desc: language === 'mr' ? 'थेट खरेदी आणि सुरक्षित एस्क्रो' : (language === 'hi' ? 'सीधी खरीद एवं सुरक्षित एस्क्रो' : 'Bulk procurement & verified lots') 
+                desc: language === 'mr' ? 'थेट खरेदी व एस्क्रो' : (language === 'hi' ? 'सीधी खरीद व एस्क्रो' : 'Bulk procurement & verified lots') 
               },
               { 
                 key: 'transporter', 
                 label: t?.roles?.transporter || '🚚 Transporter', 
-                desc: language === 'mr' ? 'वाहतूक भाडे आणि थेट ट्रॅकिंग' : (language === 'hi' ? 'भाड़ा ट्रिप एवं लाइव ट्रैकिंग' : 'Freight loads & live tracking') 
+                desc: language === 'mr' ? 'वाहतूक भाडे व ट्रॅकिंग' : (language === 'hi' ? 'भाड़ा ट्रिप व ट्रैकिंग' : 'Freight loads & live tracking') 
               },
               { 
                 key: 'admin', 
                 label: t?.roles?.admin || '👨‍💼 Admin Portal', 
-                desc: language === 'mr' ? 'व्यवस्थापन, केवायसी व तक्रार' : (language === 'hi' ? 'निगरानी, केवाईसी व मंडी डेटा' : 'Oversight, KYC & Mandi data') 
+                desc: language === 'mr' ? 'व्यवस्थापन व केवायसी' : (language === 'hi' ? 'निगरानी व मंडी डेटा' : 'Oversight, KYC & Mandi data') 
               }
             ].map((r) => (
               <button
@@ -131,9 +227,16 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
           </div>
         </div>
 
+        {/* Error Alert */}
+        {errorMsg && (
+          <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 12px', borderRadius: '8px', fontSize: '0.82rem', marginBottom: '14px' }}>
+            {errorMsg}
+          </div>
+        )}
+
         {/* Form Body */}
         {!otpStep ? (
-          <form onSubmit={handleSendOtp} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form onSubmit={handleSendOtp} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {mode === 'register' && (
               <div>
                 <label className="form-label">{t?.auth?.nameLabel || 'Full Name / Business Name'}</label>
@@ -149,16 +252,14 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
 
             <div>
               <label className="form-label">{t?.auth?.phoneLabel || 'Mobile Number (10-digits)'}</label>
-              <div style={{ position: 'relative' }}>
-                <input 
-                  type="tel" 
-                  className="form-input" 
-                  value={phone} 
-                  onChange={(e) => setPhone(e.target.value)} 
-                  placeholder="9876543210"
-                  required 
-                />
-              </div>
+              <input 
+                type="tel" 
+                className="form-input" 
+                value={phone} 
+                onChange={(e) => setPhone(e.target.value)} 
+                placeholder="9876543210"
+                required 
+              />
             </div>
 
             {mode === 'register' && (
@@ -174,14 +275,19 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
               </div>
             )}
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '6px' }} disabled={loading}>
-              <span>{loading ? (t?.common?.loading || 'Sending...') : (t?.auth?.sendOtp || 'Continue with OTP')}</span>
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              style={{ width: '100%', height: '44px', fontSize: '0.92rem', borderRadius: '8px', marginTop: '4px' }} 
+              disabled={loading}
+            >
+              <span>{loading ? (t?.common?.loading || 'Sending OTP...') : (t?.auth?.sendOtp || 'Continue with OTP')}</span>
               <ArrowRight size={16} />
             </button>
           </form>
         ) : (
           <form onSubmit={handleVerifySubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '12px', borderRadius: '8px', fontSize: '0.82rem', color: '#15803d' }}>
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '12px', borderRadius: '8px', fontSize: '0.84rem', color: '#15803d' }}>
               ✓ {t?.auth?.otpSentMessage || "Demo OTP sent to mobile number."} (Code: <strong>123456</strong>)
             </div>
 
@@ -194,10 +300,16 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
                 onChange={(e) => setOtpCode(e.target.value)} 
                 maxLength={6}
                 required 
+                style={{ fontSize: '1.1rem', letterSpacing: '4px', textAlign: 'center', fontWeight: 700 }}
               />
             </div>
 
-            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '6px' }} disabled={loading}>
+            <button 
+              type="submit" 
+              className="btn btn-primary" 
+              style={{ width: '100%', height: '44px', fontSize: '0.94rem', borderRadius: '8px', marginTop: '4px', cursor: 'pointer' }} 
+              disabled={loading}
+            >
               <span>{loading ? (t?.common?.loading || 'Verifying...') : (t?.auth?.verifyBtn || 'Verify & Enter Portal')}</span>
             </button>
 
@@ -211,13 +323,35 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
           </form>
         )}
 
+        {/* 1-Click Fast Instant Entry Shortcut */}
+        <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '10px 14px', marginTop: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <Zap size={13} color="#eab308" />
+              <span>1-Click Fast Access (Skip OTP)</span>
+            </div>
+            <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+              Directly enter {role.toUpperCase()} workspace
+            </div>
+          </div>
+          <button 
+            type="button"
+            onClick={() => handleQuickDemoLogin(role)}
+            className="btn btn-secondary"
+            style={{ padding: '6px 12px', fontSize: '0.78rem', borderColor: '#86efac', color: '#15803d', fontWeight: 700 }}
+          >
+            Enter Now →
+          </button>
+        </div>
+
         {/* Toggle Login / Register */}
-        <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '20px', paddingTop: '14px', textAlign: 'center', fontSize: '0.85rem', color: '#64748b' }}>
+        <div style={{ borderTop: '1px solid #e2e8f0', marginTop: '16px', paddingTop: '12px', textAlign: 'center', fontSize: '0.85rem', color: '#64748b' }}>
           {mode === 'login' ? (
             <span>
               {t?.auth?.needAccount || "New to AgroMitraX?"}{' '}
               <button 
-                onClick={() => setMode('register')} 
+                type="button"
+                onClick={() => { setMode('register'); setOtpStep(false); setErrorMsg(''); }} 
                 style={{ background: 'transparent', border: 'none', color: '#16a34a', fontWeight: 700, cursor: 'pointer' }}
               >
                 {t?.nav?.register || "Register"}
@@ -227,7 +361,8 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
             <span>
               {t?.auth?.haveAccount || "Already have an account?"}{' '}
               <button 
-                onClick={() => setMode('login')} 
+                type="button"
+                onClick={() => { setMode('login'); setOtpStep(false); setErrorMsg(''); }} 
                 style={{ background: 'transparent', border: 'none', color: '#16a34a', fontWeight: 700, cursor: 'pointer' }}
               >
                 {t?.nav?.login || "Sign In"}

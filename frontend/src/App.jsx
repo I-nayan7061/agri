@@ -3,6 +3,7 @@ import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
 import AuthModal from './components/AuthModal';
 import VoiceModal from './components/VoiceModal';
+import MarketDirectory from './pages/MarketDirectory';
 import FarmerDashboard from './pages/FarmerDashboard';
 import BuyerDashboard from './pages/BuyerDashboard';
 import TransporterDashboard from './pages/TransporterDashboard';
@@ -11,6 +12,8 @@ import { translations } from './translations';
 
 export default function App() {
   const [user, setUser] = useState(null); // null = Landing Page, or { id, name, role, phone, village_or_city }
+  const [currentView, setCurrentView] = useState('home'); // 'home' | 'directory' | 'dashboard'
+  const [targetMarketId, setTargetMarketId] = useState(null);
   const [language, setLanguage] = useState(() => {
     return localStorage.getItem('agromitra_language') || 'en';
   });
@@ -32,6 +35,7 @@ export default function App() {
 
   const handleLoginSuccess = (userData) => {
     setUser(userData);
+    setCurrentView('dashboard');
     if (userData?.preferred_language && ['en', 'hi', 'mr'].includes(userData.preferred_language)) {
       handleLanguageChange(userData.preferred_language);
     }
@@ -39,6 +43,7 @@ export default function App() {
 
   const handleLogout = () => {
     setUser(null);
+    setCurrentView('home');
   };
 
   const handleSwitchRole = (newRole) => {
@@ -72,6 +77,7 @@ export default function App() {
       role: newRole,
       village_or_city: newVillage
     });
+    setCurrentView('dashboard');
   };
 
   return (
@@ -85,17 +91,41 @@ export default function App() {
         language={language}
         onLanguageChange={handleLanguageChange}
         onOpenVoice={() => setVoiceModalOpen(true)}
-        onNavigateHome={() => setUser(null)}
+        onNavigateHome={() => {
+          if (user) {
+            setCurrentView('dashboard');
+          } else {
+            setCurrentView('home');
+          }
+        }}
+        onNavigateMarkets={() => {
+          setTargetMarketId(null);
+          setCurrentView('directory');
+        }}
         onSwitchRole={handleSwitchRole}
         t={t}
       />
 
       {/* Main Content Area */}
       <main style={{ flex: 1 }}>
-        {!user ? (
+        {currentView === 'directory' ? (
+          <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '16px 20px' }}>
+            <div style={{ marginBottom: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <button 
+                onClick={() => setCurrentView(user ? 'dashboard' : 'home')} 
+                className="btn btn-secondary"
+                style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+              >
+                ← {user ? 'Back to Dashboard' : 'Back to Home'}
+              </button>
+            </div>
+            <MarketDirectory language={language} t={t} initialMarketId={targetMarketId} />
+          </div>
+        ) : !user ? (
           <LandingPage
             onOpenAuth={handleOpenAuth}
             onOpenVoice={() => setVoiceModalOpen(true)}
+            onExploreMarkets={() => setCurrentView('directory')}
             language={language}
             t={t}
           />
@@ -135,6 +165,11 @@ export default function App() {
       <VoiceModal
         isOpen={voiceModalOpen}
         onClose={() => setVoiceModalOpen(false)}
+        onNavigateMarket={(mId) => {
+          setTargetMarketId(mId);
+          setVoiceModalOpen(false);
+          setCurrentView('directory');
+        }}
         language={language}
         t={t}
       />

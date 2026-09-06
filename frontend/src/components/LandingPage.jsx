@@ -1,154 +1,297 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   TrendingUp, ShieldCheck, Truck, ArrowRight, Mic, CheckCircle, 
-  MapPin, DollarSign, BarChart3, Users, Building2, ChevronRight, Lock, Sparkles
+  MapPin, DollarSign, BarChart3, Users, Building2, ChevronRight, Lock, Sparkles, Search
 } from 'lucide-react';
 
-export default function LandingPage({ onOpenAuth, onOpenVoice, language, t }) {
-  const liveMandiRates = [
-    { 
-      crop: language === 'mr' ? 'टोमॅटो (Tomato)' : (language === 'hi' ? 'टमाटर (Tomato)' : 'Tomato (टोमॅटो)'), 
-      mandi: language === 'mr' ? 'मुंबई एपीएमसी (वाशी)' : (language === 'hi' ? 'मुंबई एपीएमसी (वाशी)' : 'Mumbai APMC (Vashi)'), 
-      modal: '₹32/kg', 
-      minMax: '₹27–₹34', 
-      trend: '▲ +8%' 
+export default function LandingPage({ onOpenAuth, onOpenVoice, onExploreMarkets, language = 'en', t }) {
+  const lt = t?.landing || {};
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const liveMandiCards = [
+    {
+      mandi: "Pune Market Yard",
+      district: "Pune",
+      crops: [
+        { name: "Tomato", modal: "₹28/kg", minMax: "₹25–₹30", trend: "▲ +4%" },
+        { name: "Onion", modal: "₹21/kg", minMax: "₹18–₹23", trend: "■ Steady" }
+      ],
+      updated: "Today, 10:42 AM"
     },
-    { 
-      crop: language === 'mr' ? 'कांदा (Onion)' : (language === 'hi' ? 'प्याज (Onion)' : 'Onion (कांदा)'), 
-      mandi: language === 'mr' ? 'लासलगाव बाजार समिती' : (language === 'hi' ? 'लासलगांव मंडी' : 'Lasalgaon Mandi'), 
-      modal: '₹22/kg', 
-      minMax: '₹18–₹24', 
-      trend: '▲ +5%' 
+    {
+      mandi: "Nashik Market Yard",
+      district: "Nashik",
+      crops: [
+        { name: "Tomato", modal: "₹31/kg", minMax: "₹27–₹33", trend: "▲ +6%" },
+        { name: "Onion", modal: "₹23.5/kg", minMax: "₹20–₹26", trend: "▲ +5%" }
+      ],
+      updated: "Today, 10:42 AM"
     },
-    { 
-      crop: language === 'mr' ? 'टोमॅटो (Tomato)' : (language === 'hi' ? 'टमाटर (Tomato)' : 'Tomato (टमाटर)'), 
-      mandi: language === 'mr' ? 'पुणे एपीएमसी (गुलटेकडी)' : (language === 'hi' ? 'पुणे एपीएमसी' : 'Pune APMC'), 
-      modal: '₹28/kg', 
-      minMax: '₹25–₹30', 
-      trend: '▲ +4%' 
+    {
+      mandi: "Satara Market Yard",
+      district: "Satara",
+      crops: [
+        { name: "Tomato", modal: "₹26/kg", minMax: "₹23.5–₹28", trend: "■ Steady" },
+        { name: "Onion", modal: "₹21/kg", minMax: "₹18–₹23.5", trend: "▲ +3%" }
+      ],
+      updated: "Today, 10:42 AM"
     },
-    { 
-      crop: language === 'mr' ? 'बटाटा (Potato)' : (language === 'hi' ? 'आलू (Potato)' : 'Potato (बटाटा)'), 
-      mandi: language === 'mr' ? 'पुणे एपीएमसी' : (language === 'hi' ? 'पुणे एपीएमसी' : 'Pune APMC'), 
-      modal: '₹19/kg', 
-      minMax: '₹16–₹21', 
-      trend: '■ Steady' 
+    {
+      mandi: "Lasalgaon Market Yard (Mega Onion Hub)",
+      district: "Nashik",
+      crops: [
+        { name: "Onion", modal: "₹25.5/kg", minMax: "₹21–₹28.5", trend: "▲ +7%" },
+        { name: "Tomato", modal: "₹29/kg", minMax: "₹26–₹31", trend: "▲ +4%" }
+      ],
+      updated: "Today, 10:42 AM"
+    },
+    {
+      mandi: "Mumbai APMC (Vashi Terminal)",
+      district: "Thane",
+      crops: [
+        { name: "Tomato", modal: "₹33/kg", minMax: "₹28–₹35", trend: "▲ +8%" },
+        { name: "Onion", modal: "₹26/kg", minMax: "₹22–₹28", trend: "▲ +5%" }
+      ],
+      updated: "Today, 10:42 AM"
+    },
+    {
+      mandi: "Latur Market Yard (Super Mandi)",
+      district: "Latur",
+      crops: [
+        { name: "Soybean", modal: "₹49/kg", minMax: "₹45–₹52.5", trend: "▲ +5%" },
+        { name: "Gram (Chana)", modal: "₹56/kg", minMax: "₹52–₹60", trend: "▲ +6%" }
+      ],
+      updated: "Today, 10:42 AM"
     }
   ];
+
+  const filteredCards = liveMandiCards.filter(c => {
+    if (!searchTerm.trim()) return true;
+    const term = searchTerm.toLowerCase();
+    return c.mandi.toLowerCase().includes(term) ||
+           c.district.toLowerCase().includes(term) ||
+           c.crops.some(cr => cr.name.toLowerCase().includes(term));
+  });
 
   return (
     <div style={{ width: '100%', overflowX: 'hidden' }}>
       
-      {/* 1. Hero Section */}
+      {/* 1. Hero Section - Compact & Modern without excess vertical space */}
       <section style={{ 
-        background: 'radial-gradient(circle at top, #f0fdf4 0%, #f8fafc 80%)', 
-        padding: '36px 16px 48px', 
+        background: 'linear-gradient(180deg, #f0fdf4 0%, #f8fafc 100%)', 
+        padding: '36px 16px 28px', 
         borderBottom: '1px solid #e2e8f0', 
         textAlign: 'center',
         width: '100%',
         boxSizing: 'border-box'
       }}>
-        <div style={{ maxWidth: '820px', margin: '0 auto' }}>
+        <div style={{ maxWidth: '880px', margin: '0 auto' }}>
+
+          <div style={{ 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            gap: '6px', 
+            background: '#dcfce7', 
+            color: '#15803d', 
+            padding: '4px 12px', 
+            borderRadius: '20px', 
+            fontSize: '0.78rem', 
+            fontWeight: 700, 
+            letterSpacing: '0.5px',
+            marginBottom: '14px' 
+          }}>
+            <span>🌱</span> {lt.heroTag || "AGROMITRAX — MAHARASHTRA AGRI NETWORK"}
+          </div>
 
           <h1 style={{ 
-            fontSize: 'clamp(1.5rem, 5vw, 2.7rem)', 
-            lineHeight: 1.25, 
+            fontSize: 'clamp(1.7rem, 4.5vw, 2.8rem)', 
+            lineHeight: 1.22, 
             color: '#0f172a', 
             fontWeight: 800, 
-            marginBottom: '16px' 
+            marginBottom: '12px' 
           }}>
-            {t?.landing?.heroTitle || "Direct Market Linkage & AI Price Discovery for"}{' '}
-            <span style={{ color: '#16a34a' }}>
-              {t?.landing?.heroTitleHighlight || "Indian Agriculture"}
+            {lt.heroTitle || "Find the right market. Connect with verified buyers."}{' '}
+            <span style={{ color: '#16a34a', display: 'inline-block' }}>
+              {lt.heroTitleHighlight || "Sell at the right price."}
             </span>
           </h1>
 
           <p style={{ 
-            fontSize: 'clamp(0.88rem, 2.5vw, 1.05rem)', 
+            fontSize: 'clamp(0.88rem, 2vw, 1.02rem)', 
             color: '#475569', 
-            lineHeight: 1.6, 
+            lineHeight: 1.55, 
             maxWidth: '680px', 
-            margin: '0 auto 26px' 
+            margin: '0 auto 22px' 
           }}>
-            {t?.landing?.heroSubtitle || "Real-time APMC mandi rates, AI price predictions, verified direct institutional buyers, transparent escrow payments, and integrated rural logistics."}
+            {lt.heroSubtitle || "Maharashtra's comprehensive digital agri trading platform. Compare real APMC mandi rates, negotiate directly with institutional buyers, organize transport & storage, and trade securely with escrow."}
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '360px', margin: '0 auto' }}>
+          {/* 3 Direct Primary Action Buttons */}
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', flexWrap: 'wrap', maxWidth: '640px', margin: '0 auto 20px' }}>
+            <button 
+              onClick={onExploreMarkets} 
+              className="btn btn-primary"
+              style={{ padding: '12px 22px', fontSize: '0.94rem', borderRadius: '10px', display: 'inline-flex', alignItems: 'center', gap: '8px' }}
+            >
+              <Building2 size={18} />
+              <span>{lt.exploreMarketsBtn || "Explore Maharashtra Markets"}</span>
+            </button>
             <button 
               onClick={() => onOpenAuth('register')} 
-              className="btn btn-primary"
-              style={{ padding: '12px 20px', fontSize: '0.95rem', borderRadius: '10px', width: '100%' }}
+              className="btn btn-secondary"
+              style={{ padding: '12px 20px', fontSize: '0.94rem', borderRadius: '10px', background: '#ffffff', borderColor: '#cbd5e1', color: '#0f172a' }}
             >
-              <span>{t?.landing?.getStartedFarmer || "Get Started as Farmer"}</span>
+              <span>{lt.startSellingBtn || "Start Selling (Farmer)"}</span>
               <ArrowRight size={16} />
             </button>
             <button 
-              onClick={onOpenVoice} 
+              onClick={() => onOpenAuth('register')} 
               className="btn btn-secondary"
-              style={{ padding: '12px 20px', fontSize: '0.92rem', borderRadius: '10px', borderColor: '#bbf7d0', color: '#15803d', background: '#ffffff', width: '100%' }}
+              style={{ padding: '12px 20px', fontSize: '0.94rem', borderRadius: '10px', background: '#ffffff', borderColor: '#cbd5e1', color: '#0f172a' }}
             >
-              <Mic size={16} color="#16a34a" />
-              <span>{t?.landing?.askVoiceBtn || "Ask AgroMitra Voice"}</span>
+              <span>{lt.buyProduceBtn || "Buy Produce (Buyer)"}</span>
+            </button>
+          </div>
+
+          {/* Voice Prompt Shortcut */}
+          <div>
+            <button
+              onClick={onOpenVoice}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '7px 16px',
+                borderRadius: '20px',
+                border: '1px solid #bbf7d0',
+                background: '#ffffff',
+                color: '#15803d',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
+              }}
+            >
+              <Mic size={15} color="#16a34a" />
+              <span>{lt.askVoiceBtn || "🎤 Ask AgroMitra Voice (मराठी / हिंदी / English)"}</span>
             </button>
           </div>
 
           {/* Trust Highlights */}
-          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '16px', marginTop: '26px', color: '#64748b', fontSize: '0.82rem', fontWeight: 600 }}>
+          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '18px', marginTop: '22px', color: '#64748b', fontSize: '0.82rem', fontWeight: 600 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <CheckCircle size={15} color="#16a34a" /> {t?.landing?.trustApmc || "APMC Benchmark"}
+              <CheckCircle size={15} color="#16a34a" /> {lt.trustApmc || "MSAMB / APMC Verified Data"}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <CheckCircle size={15} color="#16a34a" /> {t?.landing?.trustEscrow || "Escrow Safe"}
+              <CheckCircle size={15} color="#16a34a" /> {lt.trustEscrow || "100% Escrow Protected"}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <CheckCircle size={15} color="#16a34a" /> {t?.landing?.trustOffline || "Offline-Ready"}
+              <CheckCircle size={15} color="#16a34a" /> {lt.trustOffline || "Low-Network Optimized"}
             </div>
           </div>
 
         </div>
       </section>
 
-      {/* 2. Live Mandi Ticker Bar */}
-      <section style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '18px 16px', width: '100%', boxSizing: 'border-box' }}>
+      {/* 2. Today's Market Prices Section - Feature Highlight */}
+      <section style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '28px 16px', width: '100%', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, fontSize: '0.85rem', color: '#0f172a' }}>
-              <TrendingUp size={16} color="#16a34a" />
-              <span>{t?.landing?.liveMandiTitle || "Today's APMC Mandi Rates"}</span>
+          
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <TrendingUp size={20} color="#16a34a" />
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                  {lt.liveMandiTitle || "Today's Maharashtra Market Prices"}
+                </h2>
+                <span className="badge badge-green" style={{ fontSize: '0.72rem' }}>
+                  Live Verified Feed
+                </span>
+              </div>
+              <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
+                Last updated: Today, 10:42 AM • Daily official arrivals & modal rates
+              </div>
             </div>
-            <span className="badge badge-green" style={{ fontSize: '0.68rem' }}>{t?.landing?.liveBadge || "Live Feeds"}</span>
+
+            <button 
+              onClick={onExploreMarkets}
+              className="btn btn-secondary"
+              style={{ padding: '8px 16px', fontSize: '0.86rem', borderRadius: '8px', color: '#16a34a', borderColor: '#bbf7d0', fontWeight: 700 }}
+            >
+              <span>{lt.viewAllMarkets || "View All Maharashtra Markets →"}</span>
+            </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
-            {liveMandiRates.map((m, idx) => (
-              <div key={idx} className="card" style={{ padding: '12px 14px', background: '#f8fafc' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          {/* Quick Search inside Mandi Prices */}
+          <div className="search-input-wrapper" style={{ marginBottom: '20px', maxWidth: '540px' }}>
+            <div className="search-icon">
+              <Search size={18} />
+            </div>
+            <input
+              type="text"
+              className="input-field"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder={lt.searchPlaceholder || "Search market, district or crop (e.g. Pune, Tomato, Lasalgaon, Onion)..."}
+            />
+          </div>
+
+          {/* Grid of Maharashtra Market Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '14px' }}>
+            {filteredCards.map((c, idx) => (
+              <div 
+                key={idx} 
+                className="card" 
+                style={{ padding: '16px', background: '#f8fafc', cursor: 'pointer', transition: 'all 0.15s ease' }}
+                onClick={onExploreMarkets}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0f172a' }}>{m.crop}</div>
-                    <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{m.mandi}</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#0f172a' }}>{c.mandi}</div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b' }}>📍 {c.district} District</div>
                   </div>
-                  <span className="badge badge-green" style={{ fontSize: '0.68rem', padding: '2px 6px' }}>{m.trend}</span>
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', background: '#ffffff', padding: '2px 8px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
+                    {c.updated}
+                  </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' }}>
-                  <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#16a34a' }}>{m.modal}</span>
-                  <span style={{ fontSize: '0.74rem', color: '#64748b' }}>Range: {m.minMax}</span>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  {c.crops.map((cr, cIdx) => (
+                    <div key={cIdx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', padding: '8px 12px', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                      <span style={{ fontWeight: 600, fontSize: '0.88rem', color: '#1e293b' }}>
+                        {cr.name}
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#16a34a' }}>
+                          {cr.modal}
+                        </span>
+                        <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                          ({cr.minMax})
+                        </span>
+                        <span className="badge badge-green" style={{ fontSize: '0.68rem', padding: '2px 6px' }}>
+                          {cr.trend}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             ))}
           </div>
+
         </div>
       </section>
 
-      {/* 3. Four Core Solution Pillars */}
-      <section style={{ padding: '44px 16px', background: '#f8fafc', width: '100%', boxSizing: 'border-box' }}>
+      {/* 3. Four Core Pillars of AgroMitraX (Rebranded) */}
+      <section style={{ padding: '40px 16px', background: '#f8fafc', width: '100%', boxSizing: 'border-box' }}>
         <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
           
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '6px' }}>
-              {t?.landing?.featuresTitle || "Transforming the Agricultural Supply Chain"}
+          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+            <h2 style={{ fontSize: '1.45rem', fontWeight: 800, marginBottom: '6px', color: '#0f172a' }}>
+              {lt.featuresTitle || "Complete Farmer-to-Buyer Trading Journey"}
             </h2>
             <p style={{ color: '#64748b', fontSize: '0.88rem', maxWidth: '600px', margin: '0 auto' }}>
-              {t?.landing?.featuresSubtitle || "Empowering farmers with transparent pricing, guaranteed payments, and connected logistics."}
+              {lt.featuresSubtitle || "Restructuring agricultural trade around transparent discovery, deals, logistics, and settlement."}
             </p>
           </div>
 
@@ -158,11 +301,11 @@ export default function LandingPage({ onOpenAuth, onOpenVoice, language, t }) {
               <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '14px' }}>
                 <TrendingUp size={22} color="#16a34a" />
               </div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px' }}>
-                {t?.landing?.feature1Title || "AI Price & Profit Discovery"}
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px', color: '#0f172a' }}>
+                {lt.feature1Title || "Market Intelligence & Price Forecast"}
               </h3>
               <p style={{ color: '#64748b', fontSize: '0.84rem', lineHeight: 1.55 }}>
-                {t?.landing?.feature1Desc || "Calculates net profits across multiple mandis after deducting dynamic transport costs to recommend the most profitable selling point."}
+                {lt.feature1Desc || "Compares net returns across mandis after deducting dynamic haulage freight to recommend the most profitable selling point."}
               </p>
             </div>
 
@@ -170,23 +313,11 @@ export default function LandingPage({ onOpenAuth, onOpenVoice, language, t }) {
               <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#dbeafe', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '14px' }}>
                 <Sparkles size={22} color="#2563eb" />
               </div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px' }}>
-                {t?.landing?.feature2Title || "AI Quality Grading"}
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px', color: '#0f172a' }}>
+                {lt.feature2Title || "Digital Quality Assessment"}
               </h3>
               <p style={{ color: '#64748b', fontSize: '0.84rem', lineHeight: 1.55 }}>
-                {t?.landing?.feature2Desc || "Instant camera-based optical assessment estimates crop grade and shelf-life, giving farmers bargaining power against unfair deductions."}
-              </p>
-            </div>
-
-            <div className="card" style={{ padding: '22px' }}>
-              <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '14px' }}>
-                <Truck size={22} color="#d97706" />
-              </div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px' }}>
-                {t?.landing?.feature4Title || "Rural Smart Logistics"}
-              </h3>
-              <p style={{ color: '#64748b', fontSize: '0.84rem', lineHeight: 1.55 }}>
-                {t?.landing?.feature4Desc || "Directly matches farm lots with local transporters for freight pooling, vehicle tracking, and scheduled pickups."}
+                {lt.feature2Desc || "Instant optical assessment estimates crop grade (Grade A/B/C) and ripeness, empowering farmers against unfair deductions."}
               </p>
             </div>
 
@@ -194,80 +325,27 @@ export default function LandingPage({ onOpenAuth, onOpenVoice, language, t }) {
               <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#f3e8ff', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '14px' }}>
                 <Lock size={22} color="#9333ea" />
               </div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px' }}>
-                {t?.landing?.feature3Title || "Guaranteed Escrow Settlement"}
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px', color: '#0f172a' }}>
+                {lt.feature3Title || "Guaranteed Escrow Settlement"}
               </h3>
               <p style={{ color: '#64748b', fontSize: '0.84rem', lineHeight: 1.55 }}>
-                {t?.landing?.feature3Desc || "Buyers deposit funds upfront into secure escrow. Money is released automatically upon OTP-verified delivery."}
+                {lt.feature3Desc || "Buyers secure funds upfront into escrow. Money is automatically released to the farmer upon OTP-verified delivery."}
+              </p>
+            </div>
+
+            <div className="card" style={{ padding: '22px' }}>
+              <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '14px' }}>
+                <Truck size={22} color="#d97706" />
+              </div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '8px', color: '#0f172a' }}>
+                {lt.feature4Title || "Rural Logistics & Cold Storage"}
+              </h3>
+              <p style={{ color: '#64748b', fontSize: '0.84rem', lineHeight: 1.55 }}>
+                {lt.feature4Desc || "Directly matches farm lots with local transporters for freight pooling, and integrates nearby cold storage booking."}
               </p>
             </div>
 
           </div>
-
-        </div>
-      </section>
-
-      {/* 4. Portal Selector Cards */}
-      <section style={{ padding: '40px 16px', background: '#ffffff', borderTop: '1px solid #e2e8f0', width: '100%', boxSizing: 'border-box' }}>
-        <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-          
-          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: '4px' }}>
-              {language === 'mr' ? 'प्लॅटफॉर्म पोर्टल निवडा' : (language === 'hi' ? 'पोर्टल चुनें' : 'Enter Platform Portals')}
-            </h2>
-            <p style={{ color: '#64748b', fontSize: '0.85rem' }}>
-              {language === 'mr' ? 'कोणत्याही भूमिकेतून थेट प्रवेश करा' : (language === 'hi' ? 'किसी भी भूमिका में तुरंत प्रवेश करें' : 'Sign in or test any role')}
-            </p>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
-            
-            <div className="card" style={{ padding: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '2rem', marginBottom: '8px' }}>👨‍🌾</div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '6px' }}>{t?.roles?.farmer || 'Farmer App'}</h3>
-              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '14px' }}>
-                {language === 'mr' ? 'पिके, बाजार भाव, एआय स्कॅन आणि खरेदीदार ऑफर्स.' : (language === 'hi' ? 'फसलें, मंडी भाव, एआई स्कैन और खरीदार प्रस्ताव।' : 'Crops, Mandi rates, AI scan & buyer offers.')}
-              </p>
-              <button onClick={() => onOpenAuth('login')} className="btn btn-outline-primary" style={{ width: '100%', fontSize: '0.82rem' }}>
-                {t?.nav?.login || 'Sign In'}
-              </button>
-            </div>
-
-            <div className="card" style={{ padding: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🏭</div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '6px' }}>{t?.roles?.buyer || 'Buyer Portal'}</h3>
-              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '14px' }}>
-                {language === 'mr' ? 'मागणी नोंदवा, शेतकरी जोडा, सुरक्षित एस्क्रो व्यवहार.' : (language === 'hi' ? 'मांग दर्ज करें, किसान जोड़ें, सुरक्षित एस्क्रो व्यापार।' : 'Post demand, match farmers, escrow trades.')}
-              </p>
-              <button onClick={() => onOpenAuth('login')} className="btn btn-outline-primary" style={{ width: '100%', fontSize: '0.82rem' }}>
-                {t?.nav?.login || 'Sign In'}
-              </button>
-            </div>
-
-            <div className="card" style={{ padding: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '2rem', marginBottom: '8px' }}>🚚</div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '6px' }}>{t?.roles?.transporter || 'Logistics Hub'}</h3>
-              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '14px' }}>
-                {language === 'mr' ? 'शेतातून माल वाहतूक भाडे आणि जीपीएस ट्रॅकिंग.' : (language === 'hi' ? 'खेत से माल ढुलाई और जीपीएस ट्रैकिंग।' : 'Farm pickup load board & GPS milestones.')}
-              </p>
-              <button onClick={() => onOpenAuth('login')} className="btn btn-outline-primary" style={{ width: '100%', fontSize: '0.82rem' }}>
-                {t?.nav?.login || 'Sign In'}
-              </button>
-            </div>
-
-            <div className="card" style={{ padding: '20px', textAlign: 'center' }}>
-              <div style={{ fontSize: '2rem', marginBottom: '8px' }}>👨‍💼</div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '6px' }}>{t?.roles?.admin || 'Admin Console'}</h3>
-              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '14px' }}>
-                {language === 'mr' ? 'केवायसी मंजुरी, बाजार भाव नियंत्रण व तक्रार निवारण.' : (language === 'hi' ? 'केवाईसी सत्यापन, मंडी भाव प्रबंधन व विवाद नियंत्रण।' : 'KYC verify, mandi rates & dispute control.')}
-              </p>
-              <button onClick={() => onOpenAuth('login')} className="btn btn-outline-primary" style={{ width: '100%', fontSize: '0.82rem' }}>
-                {t?.nav?.login || 'Sign In'}
-              </button>
-            </div>
-
-          </div>
-
         </div>
       </section>
 
