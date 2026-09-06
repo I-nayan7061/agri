@@ -30,11 +30,27 @@ class User(Base):
     vehicles = relationship("Vehicle", back_populates="transporter")
 
 
+class Commodity(Base):
+    __tablename__ = "commodities"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, index=True, nullable=False) # e.g. "Tomato", "Onion", "Soybean"
+    marathi_name = Column(String, index=True, nullable=False) # e.g. "टोमॅटो", "कांदा", "सोयाबीन"
+    hindi_name = Column(String, index=True, nullable=False) # e.g. "टमाटर", "प्याज", "सोयाबीन"
+    category = Column(String, default="Vegetables") # 'Vegetables', 'Grains', 'Fruits', 'Pulses', 'Oilseeds', 'Spices'
+    standard_unit = Column(String, default="quintal") # 'quintal', 'kg'
+    icon_slug = Column(String, default="crop")
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class Market(Base):
     __tablename__ = "markets"
 
     id = Column(Integer, primary_key=True, index=True)
-    code = Column(String, unique=True, index=True, nullable=True)
+    code = Column(String, unique=True, index=True, nullable=True) # e.g. "MH-PUN-01"
+    agmarknet_market_code = Column(String, nullable=True)
+    state_code = Column(String, default="MH")
     name = Column(String, index=True, nullable=False) # e.g. "Pune Market Yard (Gultekdi)"
     district = Column(String, index=True, nullable=False) # e.g. "Pune", "Satara", "Nashik"
     taluka = Column(String, default="Central")
@@ -57,27 +73,103 @@ class MarketPrice(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     market_id = Column(Integer, ForeignKey("markets.id"), nullable=True)
+    commodity_id = Column(Integer, ForeignKey("commodities.id"), nullable=True)
     mandi_name = Column(String, nullable=False)
     district = Column(String, default="Pune")
     state = Column(String, default="Maharashtra")
     crop_name = Column(String, index=True, nullable=False)
     variety = Column(String, default="Standard")
-    min_price = Column(Float, nullable=False)
-    max_price = Column(Float, nullable=False)
-    modal_price = Column(Float, nullable=False)
+    grade = Column(String, default="FAQ")
+
+    # Dual Unit Prices (Authentic Quintal + Normalized Per Kg)
+    min_price = Column(Float, nullable=False) # Per kg (default backward compat)
+    max_price = Column(Float, nullable=False) # Per kg
+    modal_price = Column(Float, nullable=False) # Per kg
+    min_price_quintal = Column(Float, default=0.0)
+    max_price_quintal = Column(Float, default=0.0)
+    modal_price_quintal = Column(Float, default=0.0)
+    min_price_kg = Column(Float, default=0.0)
+    max_price_kg = Column(Float, default=0.0)
+    modal_price_kg = Column(Float, default=0.0)
     unit = Column(String, default="kg") # 'kg' or 'quintal'
+
+    # Logistics & Volume
     distance_km = Column(Float, default=25.0)
     transport_cost_per_kg = Column(Float, default=2.0)
     arrivals_quintal = Column(Float, default=1240.0)
+    arrivals_tonnes = Column(Float, default=124.0)
     arrivals_status = Column(String, default="MEDIUM") # 'HIGH', 'MEDIUM', 'LOW'
+    
+    # 3-Layer Intelligence Data
     price_trend = Column(String, default="UP") # 'UP', 'DOWN', 'STABLE'
     demand_status = Column(String, default="HIGH") # 'HIGH', 'MEDIUM', 'LOW'
-    data_source = Column(String, default="Agmarknet / MSAMB Official")
+    market_trend = Column(String, default="Rising 📈") # 'Rising 📈', 'Falling 📉', 'Stable ⚖️'
+    recommendation_insight = Column(String, default="Good time to liquidate")
+    net_profit_advantage_text = Column(String, default="+₹180/qtl compared to nearby mandis")
+
+    # Layer 2: Ground Community Observation
+    ground_observation_price_quintal = Column(Float, nullable=True)
+    ground_observation_price_kg = Column(Float, nullable=True)
+    ground_observation_time = Column(String, nullable=True) # e.g. "Today, 11:42 AM"
+    ground_reporter_count = Column(Integer, default=0)
+    ground_confidence = Column(Float, default=0.0)
+
+    # Provenance & Freshness
+    source_type = Column(String, default="OFFICIAL_MSAMB") # 'OFFICIAL_MSAMB', 'OFFICIAL_AGMARKNET', 'COMMUNITY_FARMER'
+    data_source = Column(String, default="MSAMB Centralized Daily System")
+    source_reported_at = Column(String, default="Today, 10:15 AM")
+    agromitra_fetched_at = Column(DateTime, default=datetime.utcnow)
+    freshness_tag = Column(String, default="OFFICIAL_TODAY") # 'OFFICIAL_TODAY', 'OFFICIAL_YESTERDAY', 'LAST_REPORTED'
     last_updated_time = Column(String, default="Today, 10:42 AM")
     date = Column(String, default=datetime.utcnow().strftime("%Y-%m-%d"))
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     market = relationship("Market", back_populates="prices")
+    commodity = relationship("Commodity")
+
+
+class MarketPriceObservation(Base):
+    __tablename__ = "market_price_observations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    market_id = Column(Integer, ForeignKey("markets.id"), nullable=False)
+    commodity_id = Column(Integer, ForeignKey("commodities.id"), nullable=True)
+    crop_name = Column(String, index=True, nullable=False)
+    variety = Column(String, default="Standard")
+    grade = Column(String, default="FAQ")
+    arrival_date = Column(String, index=True, nullable=False) # YYYY-MM-DD
+    min_price_quintal = Column(Float, nullable=False)
+    max_price_quintal = Column(Float, nullable=False)
+    modal_price_quintal = Column(Float, nullable=False)
+    modal_price_kg = Column(Float, nullable=False)
+    min_price_kg = Column(Float, nullable=False)
+    max_price_kg = Column(Float, nullable=False)
+    arrivals_quintal = Column(Float, default=0.0)
+    arrivals_tonnes = Column(Float, default=0.0)
+    source_type = Column(String, default="OFFICIAL_MSAMB") # 'OFFICIAL_MSAMB', 'OFFICIAL_AGMARKNET', 'COMMUNITY_FARMER', 'BUYER_TRANSACTION'
+    reporter_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    reporter_count = Column(Integer, default=1)
+    confidence_score = Column(Float, default=0.95)
+    source_reported_at = Column(String, default="") # e.g. "2026-09-07 10:15"
+    agromitra_fetched_at = Column(DateTime, default=datetime.utcnow)
+    freshness_tag = Column(String, default="OFFICIAL_TODAY")
+
+    market = relationship("Market")
+    commodity = relationship("Commodity")
+
+
+class MarketSyncLog(Base):
+    __tablename__ = "market_sync_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    source_name = Column(String, nullable=False) # 'MSAMB_CENTRAL', 'AGMARKNET'
+    status = Column(String, default="SUCCESS") # 'SUCCESS', 'PARTIAL', 'FAILED'
+    records_parsed = Column(Integer, default=0)
+    records_upserted = Column(Integer, default=0)
+    validation_rejected = Column(Integer, default=0)
+    error_message = Column(Text, nullable=True)
+    duration_seconds = Column(Float, default=0.0)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class MarketPriceHistory(Base):

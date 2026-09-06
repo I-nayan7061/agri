@@ -1,52 +1,75 @@
-# 🌾 AgroMitraX — AI Agricultural Market Linkage & Transparent Trade Platform
+# 🌾 AgroMitraX — AI Agricultural Market Linkage & Mandi Intelligence Platform
 
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109.0-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/React-18.3.1-61DAFB.svg?logo=react&logoColor=black)](https://reactjs.org/)
 [![Vite](https://img.shields.io/badge/Vite-5.4.2-646CFF.svg?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://python.org)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0.25-D71F00.svg?logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+[![SQLite / PostgreSQL](https://img.shields.io/badge/Database-SQLite%20%7C%20PostgreSQL-4169E1.svg)](https://www.sqlite.org/)
+[![MSAMB Integration](https://img.shields.io/badge/Data%20Source-MSAMB%20Official-16a34a.svg)](https://www.msamb.com/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 > **Smart India Hackathon (SIH) 2026**  
-> An end-to-end, AI-powered agricultural ecosystem connecting **Farmers**, **Institutional Buyers**, **Transporters**, and **Administrators**. AgroMitraX eliminates middlemen exploitation through multi-mandi price discovery, automated profit optimization, real-time counter-negotiations, milestone-locked escrow payments, computer vision crop quality grading, trilingual voice assistance, and offline resilience.
+> An end-to-end, AI-powered agricultural marketplace and official mandi intelligence system connecting **Farmers**, **Institutional Buyers**, **Transporters**, and **Market Administrators**. AgroMitraX eliminates middlemen exploitation through multi-mandi transparent price discovery (covering all **36 Maharashtra districts and 168+ APMC markets**), official MSAMB daily pipeline integration, crowdsourced farmer ground-truth auction reporting, dual-unit conversion (`₹/kg` $\leftrightarrow$ `₹/Quintal`), automated freight net profit optimization, milestone-locked escrow payments, computer vision crop grading, and a trilingual Web Speech API voice assistant.
 
 ---
 
 ## 📑 Table of Contents
 
-1. [Problem Statement & Solution](#-problem-statement--solution)
-2. [High-Level Architecture](#-high-level-architecture)
-3. [Key Stakeholders & Feature Modules](#-key-stakeholders--feature-modules)
+1. [Problem Statement & The AgroMitraX Solution](#-problem-statement--the-agromitrax-solution)
+2. [Key Innovations & Differentiators](#-key-innovations--differentiators)
+3. [High-Level Architecture](#-high-level-architecture)
+4. [Official Mandi Intelligence & 3-Layer Data Engine](#-official-mandi-intelligence--3-layer-data-engine)
+5. [Key Stakeholders & Feature Portals](#-key-stakeholders--feature-portals)
    - [1. Farmer Portal](#1-farmer-portal)
-   - [2. Buyer / Institutional Sourcing Portal](#2-buyer--institutional-sourcing-portal)
-   - [3. Transporter & Logistics Portal](#3-transporter--logistics-portal)
-   - [4. Admin Control Center](#4-admin-control-center)
-4. [AI / ML Core Engine](#-aiml-core-engine)
-5. [Inclusivity & Rural Accessibility](#-inclusivity--rural-accessibility)
-6. [Complete Database Schema](#-complete-database-schema)
-7. [API Documentation & Endpoints](#-api-documentation--endpoints)
-8. [Directory Structure](#-directory-structure)
-9. [Pre-Seeded Demo Accounts](#-pre-seeded-demo-accounts)
-10. [Local Development Setup](#-local-development-setup)
-11. [Production Deployment](#-production-deployment)
+   - [2. Market Directory & Mandi Intelligence](#2-market-directory--mandi-intelligence)
+   - [3. Buyer / Institutional Sourcing Portal](#3-buyer--institutional-sourcing-portal)
+   - [4. Transporter & Logistics Portal](#4-transporter--logistics-portal)
+   - [5. Admin Control Center](#5-admin-control-center)
+6. [AI / ML Core Capabilities](#-aiml-core-capabilities)
+7. [Trilingual Web Speech API Voice Assistant ("Ask AgroMitra")](#-trilingual-web-speech-api-voice-assistant-ask-agromitra)
+8. [Complete Database Schema](#-complete-database-schema)
+9. [API Documentation & Endpoints](#-api-documentation--endpoints)
+10. [Directory Structure](#-directory-structure)
+11. [Pre-Seeded Demo Accounts](#-pre-seeded-demo-accounts)
+12. [Local Development Setup](#-local-development-setup)
+13. [Production Deployment](#-production-deployment)
 
 ---
 
-## 🎯 Problem Statement & Solution
+## 🎯 Problem Statement & The AgroMitraX Solution
 
 ### The Challenge in Indian Agriculture
-- **Price Asymmetry & Middlemen:** Farmers receive only a fraction of the consumer price due to non-transparent multi-layered commission agents (*arhtiyas*).
-- **Sub-Optimal Market Selection:** Farmers sell in nearest mandis unaware that neighboring markets may offer 20–40% higher net margins even after factoring in transport costs.
-- **Payment Insecurity:** Delayed settlements and default risks on informal credit.
-- **Subjective Quality Assessment:** Manual visual inspections lead to arbitrary grading deductions.
-- **Language & Digital Illiteracy Barriers:** Complex enterprise apps exclude rural vernacular users.
+- **Price Asymmetry & Middlemen:** Farmers receive only a fraction of final consumer value due to non-transparent, multi-layered commission agents (*arhtiyas*).
+- **Sub-Optimal Market Selection:** Farmers sell at their closest mandi unaware that a market 40 km away might offer 25–40% higher net realization even after freight expenses.
+- **Payment Insecurity & Credit Risk:** Delayed settlements, arbitrary cash deductions, and default risks on informal credit.
+- **Subjective Quality Assessment:** Manual ocular inspections lead to arbitrary visual quality grading deductions on the auction floor.
+- **Language & Digital Literacy Barriers:** Complex enterprise dashboards exclude vernacular-speaking rural farmers.
 
 ### The AgroMitraX Solution
-- **Transparent Multi-Mandi Comparison:** Live modal, min, and max rates from major APMCs (Pune, Mumbai, Nashik, Lasalgaon, Solapur, Latur, Akola).
-- **AI Net-Profit Optimizer:** Automatically calculates `(Mandi Modal Price × Quantity) − Freight Transport Cost` to pinpoint the highest net revenue destination.
-- **Milestone Escrow Architecture:** Funds deposited by buyers prior to shipment dispatch and released to the farmer and transporter strictly upon digital OTP verification.
-- **Computer Vision Quality Grading:** Edge and RGB pixel analysis classifies crops into standard export/processing grades with quantifiable confidence metrics.
-- **Trilingual Voice Assistant:** Speech-to-text and text-to-speech assistant supporting **English**, **Hindi (हिंदी)**, and **Marathi (मराठी)**.
+- **Official MSAMB Mandi Pipeline:** Automatically ingests and normalizes official commodity prices, arrivals, and varieties from the Maharashtra State Agricultural Marketing Board across all 36 districts.
+- **Transparent Freshness (No Fake "Live" Badges):** Displays authentic APMC reporting timestamps (`source_reported_at`) alongside ingestion timestamps (`agromitra_fetched_at`).
+- **3-Layer Market Intelligence:** Combines official gazette MSAMB rates, real-time crowdsourced auction floor ground observations ($\pm 15\%$ guardrail), and cross-mandi net realization analytics.
+- **Dual-Unit Standardization:** Instant seamless toggle between **`₹ / kg`** and **`₹ / Quintal`** ($1 \text{ Qtl} = 100 \text{ kg}$) across all cards, charts, and calculations.
+- **AI Net-Profit Optimizer:** Real-time optimization formula:
+  $$\text{Net Payout} = (\text{Modal Price} \times Q) - \text{Freight}(\text{Distance}, Q) - \text{APMC Mandi Cess}(1.05\%) - \text{Unloading}$$
+- **Milestone Escrow Architecture:** Funds deposited by buyers prior to vehicle dispatch and released to the farmer and transporter strictly upon digital recipient OTP verification.
+- **Computer Vision Quality Grading:** RGB color distribution, ripeness percentage, surface defect index, and firmness analysis classifies harvests into export/processing standards (*Grade A/B/C*).
+- **Trilingual Web Speech Voice Assistant:** Hands-free voice querying in **Marathi (`mr-IN`)**, **Hindi (`hi-IN`)**, and **English (`en-IN`)** with natural speech synthesis playback.
+
+---
+
+## ✨ Key Innovations & Differentiators
+
+| Capability | Traditional Agri-Apps | AgroMitraX Platform |
+| :--- | :--- | :--- |
+| **Mandi Price Source** | Hardcoded mock rates or delayed scraped single mandis | **Official MSAMB daily pipeline** covering **36 districts & 168+ APMC markets** in Maharashtra |
+| **Data Freshness** | Misleading "Real-Time / Live" labels | **Transparent dual timestamps**: APMC reporting time + AgroMitra fetch time |
+| **Ground-Truth Validation** | None | **Layer 2 Crowdsourced Auction Floor Reports** by verified farmers with confidence scoring & $\pm 15\%$ outlier guards |
+| **Market Comparison** | Raw mandi prices only | **Net Realization Engine** factoring in truck transport distance, fuel, loading, and 1.05% APMC cess |
+| **Unit Standardization** | Confusing mix of kg or quintal | **1-Click Persistent Dual-Unit Toggle** (`₹/kg` $\leftrightarrow$ `₹/Quintal`) across entire UI |
+| **Voice Interaction** | Basic search bar or fake timeout prompts | **Real HTML5 Web Speech API** with continuous listening, silence auto-submit, and trilingual speech synthesis |
+| **Payment Security** | Informal cash or unverified credit | **Milestone Escrow** released only upon cryptographic delivery OTP verification |
+| **Quality Assessment** | Subjective trader inspection | **Computer Vision Pixel Scanner** calculating ripeness %, defect %, and grade confidence |
 
 ---
 
@@ -58,128 +81,174 @@
                     │         (React 18 + Vite + Modern Emerald UI)          │
                     └───────┬───────────────────┬───────────────────┬────────┘
                             │                   │                   │
-                  Vernacular Speech         REST API          Offline Sync
-                   (Web Speech API)       (Axios Client)     (LocalStorage)
+                   Trilingual Speech        REST API           Offline Sync
+                   (Web Speech API)      (Axios Client)       (LocalStorage)
                             │                   │                   │
                             ▼                   ▼                   ▼
     ┌────────────────────────────────────────────────────────────────────────┐
     │                      FastAPI Central Application                       │
     ├───────────────────┬───────────────────┬────────────────────────────────┤
     │  Routers          │  Core AI Engine   │  Data Access Layer             │
-    │  • /api/auth      │  • CV Grading     │  • SQLAlchemy ORM              │
+    │  • /api/auth      │  • MSAMB Pipeline │  • SQLAlchemy 2.0 ORM          │
+    │  • /api/market    │  • CV Grading     │  • SQLite (Dev) / Postgres     │
     │  • /api/farmer    │  • Price Predict  │  • Connection Pooling          │
-    │  • /api/buyer     │  • Net Optimizer  │  • Pydantic Schemas            │
+    │  • /api/buyer     │  • Net Optimizer  │  • Pydantic V2 Schemas         │
     │  • /api/transport │  • Buyer Match    │                                │
-    │  • /api/orders    │  • Demand Surge   │                                │
-    │  • /api/market    │  • NLP Voice      │                                │
-    │  • /api/admin     │                   │                                │
+    │  • /api/orders    │  • Voice NLP      │                                │
+    │  • /api/admin     │  • Ground Truth   │                                │
+    │  • /api/voice     │    Engine         │                                │
     └───────────────────┴─────────┬─────────┴────────────────────────────────┘
                                   │
                                   ▼
     ┌────────────────────────────────────────────────────────────────────────┐
     │                       Database Layer (ACID)                            │
-    │            SQLite (Development) / PostgreSQL (Production)              │
+    │  • 168+ Maharashtra APMCs & Sub-Yards across all 36 Districts          │
+    │  • 11 Core Traded Commodities (Onion, Soybean, Cotton, Turmeric, etc.) │
+    │  • Time-Series Price History, Ground Observations, Escrow Orders      │
     └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 👥 Key Stakeholders & Feature Modules
+## 📊 Official Mandi Intelligence & 3-Layer Data Engine
+
+Every market and commodity profile in AgroMitraX is powered by our **3-Layer Intelligence Architecture**:
+
+```
+┌────────────────────────────────────────────────────────────────────────┐
+│  🟢 Layer 1: Official Gazette MSAMB Mandi Rate                         │
+│  • Source: Maharashtra State Agricultural Marketing Board             │
+│  • Attributes: Min, Max, Modal Price (₹/Qtl & ₹/kg), Daily Arrivals    │
+│  • Provenance: Timestamped with exact APMC committee publication time  │
+└────────────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│  🔵 Layer 2: Farmer Ground-Truth Auction Floor Observation             │
+│  • Source: Verified local farmers physically present on the yard floor │
+│  • Guardrails: ±15% dynamic deviation guardrail against collusion     │
+│  • Confidence: Weighted by reporter count and cluster consistency     │
+└────────────────────────────────────────────────────────────────────────┘
+                                   │
+                                   ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│  🟣 Layer 3: Market Trend & Net Realization Advantage                  │
+│  • Metrics: 7/30/90-Day price trends, projected 3-day price trajectory │
+│  • Realization: Net in-pocket payout after transport distance and cess │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+### Coverage Across All 36 Maharashtra Districts:
+- **Western Maharashtra:** Pune (Gultekdi, Baramati, Junnar, Manchar), Satara (Karad, Phaltan, Wai), Kolhapur (Shahu Market Yard, Gadhinglaj), Sangli (Tasgaon, Islampur), Solapur (Pandharpur, Barshi, Karmala).
+- **North Maharashtra / Khandesh:** Nashik (Lasalgaon, Pimpalgaon, Malegaon, Yeola, Sinnar), Jalgaon (Bhusawal, Raver, Chopda), Dhule (Shirpur, Sakri), Nandurbar (Shahada, Navapur), Ahmednagar (Rahata, Sangamner, Shrirampur).
+- **Marathwada:** Chhatrapati Sambhajinagar (Jadhavwadi, Vaijapur), Jalna (Ambad, Partur), Latur (Udgir, Nilanga, Ausa), Nanded (Loha, Kinwat), Parbhani (Gangakhed, Selu), Beed (Majalgaon, Ambajogai), Dharashiv (Tuljapur, Omerga), Hingoli (Basmath).
+- **Vidarbha:** Nagpur (Kalamna Market Yard, Katol, Saoner), Amravati (Morshi, Warud, Achalpur), Akola (Akot, Murtizapur), Yavatmal (Pusad, Wani), Buldhana (Khamgaon, Malkapur, Mehkar), Washim (Risod, Karanja Lad), Wardha (Hinganghat, Arvi), Chandrapur (Warora, Rajura), Bhandara (Tumsar), Gondia (Tirora), Gadchiroli (Chamorshi).
+- **Konkan & MMR:** Mumbai (Vashi APMC Central Terminal, Ghatkopar), Thane (Kalyan, Ulhasnagar), Palghar (Dahanu, Wada), Raigad (Panvel, Karjat), Ratnagiri (Chiplun), Sindhudurg (Kudal, Sawantwadi).
+
+---
+
+## 👥 Key Stakeholders & Feature Portals
 
 ### 1. Farmer Portal
-* **Mobile OTP Authentication:** Easy passwordless sign-in with phone number verification and GPS coordinate mapping.
-* **Live Mandi Ticker & Weather Alerts:** Displays current market rates and localized agricultural weather advisories.
+* **Mobile OTP Sign-In:** Passwordless authentication with automatic role identification and GPS coordinate mapping.
 * **Crop Registration with AI Quality Scanner:**
-  - Multi-step registration wizard (crop name, variety, quantity, expected price, harvest date).
-  - Upload crop photos for instant Computer Vision grading (*Grade A, Grade B, Grade C*) with pixel telemetry (color ripeness %, surface defect %, firmness).
-* **AI Price Prediction & Selling Advice:**
+  - Multi-step registration wizard (crop variety, harvest volume, expected rate).
+  - Instant Computer Vision photo scanner: calculates ripeness index (%), surface defect (%), firmness rating, and export grade (*Grade A, Grade B, Grade C*).
+* **AI Price Prediction & Decision Horizon:**
   - Multivariate regression forecasts price trends for **1-Day**, **3-Day**, and **7-Day** horizons.
-  - Actionable recommendation badges: **"WAIT 2-3 DAYS"** (expected price surge) or **"SELL NOW"** (peak liquidity).
-* **Best Market Net Profit Optimizer:**
-  - Evaluates all regional mandis against distance and truck freight rates.
-  - Highlights the single most profitable mandi and displays the exact extra profit in rupees.
-* **AI Buyer Discovery & Matchmaking:**
-  - Ranks active institutional buyer requirements with dynamic match percentages (0–100%).
+  - Actionable recommendation badges: **"WAIT 2-3 DAYS"** (projected surge) or **"SELL NOW"** (peak liquidity).
+* **AI Net-Profit Mandi Optimizer:**
+  - Evaluates regional APMC mandis factoring in distance and freight rates.
+  - Highlights the single highest-margin market and displays extra profit in rupees.
 * **Interactive Counter-Negotiation Drawer:**
-  - View buyer offers, accept deals, or send counter-offers with real-time negotiation audit logs.
-* **Order Escrow Tracking:**
-  - Real-time milestone tracker (*Deal Locked ➔ Transporter Assigned ➔ In Transit ➔ Delivered ➔ Payout Released*).
+  - Review incoming buyer trade offers, accept deals, or submit counter-offers with complete negotiation audit histories.
+* **Order Escrow Tracker:**
+  - Milestone tracker (*Deal Locked ➔ Escrow Deposited ➔ Transporter Assigned ➔ In Transit ➔ Delivered ➔ Payment Released*).
 
 ---
 
-### 2. Buyer / Institutional Sourcing Portal
-* **Post Bulk Requirements:** Define commodity specifications, quantity in kilograms/tons, target quality grade, ceiling price (₹/KG), and warehouse delivery location.
-* **Smart Farmer Sourcing:** Browse registered farmers sorted by AI match compatibility score, proximity, and verified quality grades.
-* **1-Click Direct Offers:** Dispatch formal trade offers directly to selected farmers.
-* **Counter-Offer Resolution:** Review farmer counters and lock contracts with a single click.
-* **Escrow Settlement & Delivery Verification:**
-  - Deposit order total plus logistics fee into secure platform escrow upon deal confirmation.
-  - Inspect shipment transit and verify delivery via recipient OTP to trigger automatic payout release.
+### 2. Market Directory & Mandi Intelligence
+* **Comprehensive 168+ Mandi Explorer:** Search by market name, district, or taluka.
+* **Persistent Dual-Unit Toggle:** Switch the entire interface between **`₹ / kg`** and **`₹ / Quintal`** with instant recalculation.
+* **Filter by District & Commodity:** Instant multi-parameter filtering covering Onion, Tomato, Potato, Soybean, Wheat, Cotton, Gram, Turmeric, Ginger, Pomegranate, Maize, and Garlic.
+* **Deep-Dive Market Profile:**
+  - Traded commodities list with Min, Max, and Modal prices.
+  - Daily arrivals in Quintals and Metric Tonnes.
+  - APMC contact details, operating hours, and physical address.
+  - 7/30/90-Day interactive historical price trend charts.
+* **Interactive Net Realization Simulator:**
+  - Custom lot-size slider (500 kg to 10,000 kg / 5 to 100 Quintals).
+  - Dynamically calculates freight, handling, and 1.05% APMC cess to display net realization.
+* **Report Live Mandi Rate (Ground Truth Ingestion):**
+  - Farmers physically present at auction floors can submit observed rates.
+  - Protected by a $\pm 15\%$ sanity guardrail and cluster-weighted confidence scoring.
 
 ---
 
-### 3. Transporter & Logistics Portal
-* **Public Farm-to-Market Load Board:**
-  - Displays available transport jobs with origin farm cluster, drop-off terminal, cargo weight, and guaranteed freight fare.
-* **1-Click Load Claim:** Claim shipments instantly to assign registered vehicle details (Mini Truck, 1.5–5 Ton).
-* **Live Trip Status Progression:**
-  - Update shipment stages: `ASSIGNED` ➔ `PICKUP_DONE` ➔ `IN_TRANSIT` ➔ `ARRIVED` ➔ `DELIVERED`.
-* **Cryptographic Delivery Verification:**
-  - Delivery can only be marked completed when the transporter enters the recipient's secret Delivery OTP, ensuring zero disputed deliveries and immediate freight fee release.
+### 3. Buyer / Institutional Sourcing Portal
+* **Post Bulk Procurement Requirements:** Specify commodity, quantity in kg/quintals, target grade, price ceiling, and delivery warehouse.
+* **AI Farmer Discovery:** Browse harvest listings ranked by weighted compatibility scores.
+* **1-Click Direct Offers & Counter-Negotiations:** Submit formal purchase offers and negotiate in real time.
+* **Settlement & Payment Recording:**
+  - Record offline cash settlements, bank transfers, or UPI transactions.
+  - Direct integration ready for Razorpay/UPI digital gateways.
+  - Milestone-locked escrow deposit to ensure supply guarantee.
+* **Delivery Verification:** Inspect transit milestones and verify delivery via recipient OTP to trigger payout.
 
 ---
 
-### 4. Admin Control Center
-* **Live Executive KPI Dashboard:**
-  - Real-time metrics: Gross Merchandise Value (GMV), Active Trade Volume, Total Verified Farmers, Active Transporters, and Pending Disputes.
-* **KYC & Identity Verification Pipeline:**
-  - Review submitted government identification (Aadhaar cards, Land Revenue 7/12 Records, GST certificates) with 1-click approve/reject actions.
-* **Mandi Rate Management & Anomaly Guard:**
-  - Adjust APMC benchmark prices and set guardrails against sudden market price manipulation.
-* **Dispute Resolution Desk:**
-  - Review contested orders with photographic evidence, reason notes, and escrow balance controls (Refund to Buyer vs Release to Farmer).
+### 4. Transporter & Logistics Portal
+* **Public Farm-to-Mandi Load Board:** Browse available shipments with origin farm clusters, drop-off terminals, cargo weight, and guaranteed freight earnings.
+* **1-Click Load Claim:** Claim deliveries and assign registered vehicle details (Mini Truck, 1.5–5 Ton).
+* **Trip Progression:** Update stages: `ASSIGNED` ➔ `PICKUP_DONE` ➔ `IN_TRANSIT` ➔ `ARRIVED` ➔ `DELIVERED`.
+* **Cryptographic Delivery Verification:** Delivery completion requires entering the recipient's secret Delivery OTP, triggering immediate freight payout.
 
 ---
 
-## 🤖 AI/ML Core Engine
+### 5. Admin Control Center
+* **Executive KPI Dashboard:** Real-time metrics: Gross Merchandise Value (GMV), Active Trade Volume, Total Verified Farmers, Active Transporters, and Pending Disputes.
+* **KYC Document Verification Pipeline:** Review submitted government IDs (Aadhaar, Land Revenue 7/12 Records, GST Certificates) with 1-click approve/reject actions.
+* **Mandi Rate Controls & Anomaly Guard:** Monitor benchmark rates and set guardrails against sudden market distortions.
+* **Dispute Arbitration Desk:** Review contested orders with photographic evidence and execute escrow releases or refunds.
 
-The intelligence layer is located in [`backend/ai_engine.py`](file:///c:/Users/solan/OneDrive/Desktop/AgroMitraX/backend/ai_engine.py):
+---
 
-| Module | Algorithm / Technique | Function / Outcome |
+## 🤖 AI/ML Core Capabilities
+
+Located in [`backend/ai_engine.py`](backend/ai_engine.py):
+
+| Capability | Algorithm / Technique | Practical Outcome |
 | :--- | :--- | :--- |
-| **AI-1: Price Prediction** | Multivariate trend regression incorporating APMC historical indices, seasonal cycles, and supply volume. | Produces 1-Day, 3-Day, and 7-Day price forecasts with upper/lower confidence bounds. |
-| **AI-2: Best Time to Sell** | Supply-demand elasticity and projected arrival analysis. | Yields binary recommendation: `WAIT 2-3 DAYS` vs `SELL NOW` with expected margin gain percentage. |
-| **AI-3: Net Profit Optimizer** | `Net = (Modal Price × Qty) - [Base Fare + (Distance × Rate/KM)]` | Highlights the single mandi maximizing net income after logistics deductions. |
-| **AI-4: Buyer Matchmaking** | Weighted multi-factor vector score: `Score = 0.25(Crop) + 0.20(Quality) + 0.15(Quantity) + 0.20(Price) + 0.10(Distance) + 0.10(Reliability)` | Evaluates compatibility (0–100%) between farmer harvest and buyer requirements. |
-| **AI-5: Computer Vision Quality Scanner** | Pillow & NumPy pixel analysis: RGB histogram extraction, color variance, and Laplacian edge sharpness. | Detects ripeness %, surface blemishes %, texture indices, and classifies Grade A/B/C. |
-| **AI-6: Demand & Supply Deficit Forecasting** | Seasonal institutional procurement pressure and arrival volume telemetry. | Calculates 7-day demand index curve, supply deficit %, and active buyer count. |
-| **AI-7: Natural Language Voice Assistant** | Multi-dialect keyword intent parsing and phonetic mapping for English, Hindi, and Marathi. | Interprets queries like *"टमाटर का आज का भाव क्या है?"* and delivers spoken responses. |
+| **AI-1: Price Prediction** | Multivariate regression incorporating historical APMC indices, seasonal cycles, and arrival volumes. | Produces 1-Day, 3-Day, and 7-Day price forecasts with upper/lower bounds. |
+| **AI-2: Best Time to Sell** | Supply-demand elasticity and arrival trend modeling. | Generates binary recommendation: `WAIT 2-3 DAYS` vs `SELL NOW` with expected margin gain %. |
+| **AI-3: Net Profit Optimizer** | Real-world freight formulation: $\text{Net} = (\text{Price} \times Q) - [\text{Base Fare} + (\text{Distance} \times \text{Rate/KM}) + \text{Cess}]$. | Highlights the single market maximizing take-home profit. |
+| **AI-4: Buyer Matchmaking** | Weighted compatibility vector: $\text{Score} = 0.25(C) + 0.20(Q_g) + 0.15(Q_v) + 0.20(P) + 0.10(D) + 0.10(R)$. | Evaluates compatibility (0–100%) between farmer crop and buyer requirement. |
+| **AI-5: Computer Vision Quality Scanner** | Pillow & NumPy pixel analysis: RGB histogram extraction, color variance, and edge sharpness. | Detects ripeness %, defect %, texture metrics, and classifies Grade A/B/C. |
+| **AI-6: Demand & Deficit Forecasting** | Seasonal institutional procurement demand and arrival volume telemetry. | Calculates 7-day demand index curve, supply deficit %, and active buyer count. |
+| **AI-7: Trilingual Voice NLU** | Multi-dialect keyword parsing, phonetic mapping, and Devanagari script detection. | Accurately interprets spoken queries in Marathi, Hindi, and English and generates audio responses. |
 
 ---
 
-## 🌐 Inclusivity & Rural Accessibility
+## 🎙️ Trilingual Web Speech API Voice Assistant ("Ask AgroMitra")
 
-### 🗣️ AgroMitra Trilingual Voice Assistant
-Integrated push-to-talk speech modal accessible anywhere on the platform:
-- **Speech Recognition:** Web Speech API captures voice input directly in rural fields.
-- **Supported Dialects:** English, Hindi (`hi-IN`), and Marathi (`mr-IN`).
-- **Text-to-Speech:** Generates native spoken voice responses so non-literate farmers can hear mandi rates and AI advice.
+AgroMitraX features an enterprise-grade voice assistant engineered specifically for rural Indian farmers:
 
-### 🌍 Trilingual Localization
-1-click language switcher across the entire interface (defined in [`frontend/src/translations.js`](file:///c:/Users/solan/OneDrive/Desktop/AgroMitraX/frontend/src/translations.js)):
-- **English** (Default)
-- **हिंदी (Hindi)**
-- **मराठी (Marathi)**
-
-### 📶 Offline / Low-Connectivity Resilience
-- Automatic LocalStorage caching for recent mandi prices, active crops, and user sessions.
-- In offline scenarios, the frontend gracefully serves cached data with simulated background sync indicators.
+- **Web Speech API Integration:** Uses native `SpeechRecognition` / `webkitSpeechRecognition` for low-latency, in-browser speech-to-text.
+- **Continuous Listening with Silence Detection:** Configured with `continuous = true` and `interimResults = true`, backed by an auto-submit timer (1.8s of silence) and manual tap-to-submit.
+- **Animated Audio Waveform:** Real-time visual equalizer feedback confirming that the microphone is actively capturing sound.
+- **Trilingual Dialect Support:**
+  - **Marathi (`mr-IN`)**: *"पुण्यात टोमॅटोचा भाव काय आहे?"*, *"सोयाबीन विकण्यासाठी सर्वात चांगली बाजारपेठ कोणती?"*
+  - **Hindi (`hi-IN`)**: *"नासिक में आज प्याज का भाव क्या है?"*, *"सतारा में अदरक का रेट बताओ"*
+  - **English (`en-IN`)**: *"What is today's onion price in Lasalgaon?"*, *"Where can I sell my wheat for highest profit?"*
+- **Devanagari Auto-Detection:** Automatically detects Marathi and Hindi characters and delivers audio responses in the matching vernacular language.
+- **Benchmark Hub Routing:** Automatically queries the state's primary trading hub if no market is mentioned (e.g. Onion $\rightarrow$ Lasalgaon, Soybean $\rightarrow$ Latur, Turmeric $\rightarrow$ Sangli, Cotton $\rightarrow$ Akola, Ginger $\rightarrow$ Satara).
+- **Speech Synthesis Playback:** Speaks the answer back aloud using `SpeechSynthesisUtterance` with a replay button and interactive Mandi Market Cards.
 
 ---
 
 ## 🗄️ Complete Database Schema
 
-Defined in [`backend/models.py`](file:///c:/Users/solan/OneDrive/Desktop/AgroMitraX/backend/models.py):
+Defined in [`backend/models.py`](backend/models.py):
 
 ```mermaid
 erDiagram
@@ -187,6 +256,9 @@ erDiagram
     USER ||--o{ BUYER_REQUIREMENT : posts
     USER ||--o{ NOTIFICATION : receives
     USER ||--o{ KYC_VERIFICATION : submits
+    MARKET ||--o{ MARKET_PRICE : publishes
+    MARKET ||--o{ MARKET_PRICE_OBSERVATION : records
+    COMMODITY ||--o{ MARKET_PRICE : categorizes
     CROP ||--o{ OFFER : receives
     BUYER_REQUIREMENT ||--o{ OFFER : targets
     OFFER ||--o| ORDER : creates
@@ -204,38 +276,41 @@ erDiagram
         string preferred_language
         boolean is_verified
     }
-    CROP {
+    MARKET {
         int id PK
-        int farmer_id FK
+        string code UK
         string name
-        string variety
-        float quantity_kg
-        string quality_grade
-        float quality_confidence
-        float expected_price_per_kg
-        string status "AVAILABLE | DEAL_IN_PROGRESS | SOLD"
+        string district
+        string taluka
+        string market_type "APMC_MAIN | SUB_MARKET"
+        float latitude
+        float longitude
+        string operating_hours
+        string contact_phone
     }
-    BUYER_REQUIREMENT {
+    COMMODITY {
         int id PK
-        int buyer_id FK
+        string name UK
+        string name_mr
+        string name_hi
+        string category
+        string standard_unit
+    }
+    MARKET_PRICE {
+        int id PK
+        int market_id FK
+        int commodity_id FK
         string crop_name
-        float quantity_kg
-        string quality_grade
-        float max_price_per_kg
-        string delivery_location
-        string status "ACTIVE | FULFILLED"
-    }
-    OFFER {
-        int id PK
-        int requirement_id FK
-        int crop_id FK
-        int buyer_id FK
-        int farmer_id FK
-        float proposed_price_per_kg
-        float quantity_kg
-        float total_amount
-        string status "PENDING | COUNTERED | ACCEPTED | REJECTED"
-        json negotiation_history
+        float min_price_kg
+        float max_price_kg
+        float modal_price_kg
+        float min_price_quintal
+        float max_price_quintal
+        float modal_price_quintal
+        float arrivals_quintal
+        string source_reported_at
+        string agromitra_fetched_at
+        float ground_observation_price_kg
     }
     ORDER {
         int id PK
@@ -243,20 +318,10 @@ erDiagram
         int farmer_id FK
         int buyer_id FK
         int transporter_id FK
-        string crop_name
-        float quantity_kg
         float total_order_amount
         string escrow_status "DEPOSITED | RELEASED | REFUNDED"
         string order_status "CREATED | IN_TRANSIT | DELIVERED | DISPUTED"
         string delivery_otp
-    }
-    LOGISTICS_TRIP {
-        int id PK
-        int order_id FK
-        int transporter_id FK
-        string vehicle_number
-        string current_status "ASSIGNED | PICKUP_DONE | IN_TRANSIT | DELIVERED"
-        float freight_fare
     }
 ```
 
@@ -264,23 +329,41 @@ erDiagram
 
 ## 🔌 API Documentation & Endpoints
 
-Interactive Swagger UI documentation is available locally at: **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**
+Interactive Swagger documentation is available at: **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)**
 
-### Authentication (`/api/auth`)
+### Market Intelligence (`/api/market`)
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `POST` | `/api/auth/send-otp` | Request mobile verification OTP (Demo OTP: `123456`) |
-| `POST` | `/api/auth/verify-otp` | Verify OTP, create session, or auto-register new user |
-| `GET` | `/api/auth/users` | List registered platform users (filtered by role) |
+| `GET` | `/api/market/districts` | List all 36 Maharashtra districts with market counts |
+| `GET` | `/api/market/directory` | Filterable directory of 168+ APMCs supporting `unit=kg` or `unit=quintal` |
+| `GET` | `/api/market/details/{id}` | Deep-dive profile for a specific APMC with all traded crops |
+| `GET` | `/api/market/commodities` | Master list of commodities with Marathi/Hindi aliases |
+| `GET` | `/api/market/price-forecast` | 1D/3D/7D regression forecast and selling advice |
+| `GET` | `/api/market/nearby-comparison` | Compare regional mandis by net profit after freight and cess |
+| `POST` | `/api/market/observe` | Ingest crowdsourced farmer yard observation with $\pm 15\%$ validation |
+| `POST` | `/api/market/sync` | Trigger automated MSAMB daily scrape and price update |
+
+### Voice Assistant (`/api/voice`)
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/voice/query` | Process trilingual speech query (Marathi, Hindi, English) |
+| `POST` | `/api/voice/ask` | Alias endpoint for natural language query execution |
+
+### Authentication & Users (`/api/auth`)
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/send-otp` | Send mobile verification OTP (Demo OTP: `123456`) |
+| `POST` | `/api/auth/verify-otp` | Verify OTP and authenticate or auto-register user |
+| `GET` | `/api/auth/users` | List registered platform users filtered by role |
 
 ### Farmer Services (`/api/farmer`)
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/farmer/crops` | Fetch registered crops for a farmer |
+| `GET` | `/api/farmer/crops` | Fetch registered harvest listings for a farmer |
 | `POST` | `/api/farmer/crops` | Register new harvest listing |
-| `POST` | `/api/farmer/analyze-quality` | Run CV analysis on uploaded crop image |
-| `GET` | `/api/farmer/matched-buyers` | Get matched buyer requirements with compatibility score |
-| `GET` | `/api/farmer/offers` | Fetch incoming trade offers |
+| `POST` | `/api/farmer/analyze-quality` | Run CV analysis on crop photo (ripeness, defects, grade) |
+| `GET` | `/api/farmer/matched-buyers` | Get matched buyer requirements with compatibility scores |
+| `GET` | `/api/farmer/offers` | Fetch incoming trade offers and counter history |
 | `POST` | `/api/farmer/offers/counter` | Submit counter-offer to buyer |
 | `POST` | `/api/farmer/offers/accept/{id}`| Accept buyer offer and lock escrow deal |
 
@@ -288,29 +371,21 @@ Interactive Swagger UI documentation is available locally at: **[http://127.0.0.
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/buyer/requirements` | Fetch active bulk procurement requirements |
-| `POST` | `/api/buyer/requirements` | Post new crop sourcing requirement |
-| `GET` | `/api/buyer/matched-farmers` | Discover matching farmer listings with AI scoring |
-| `POST` | `/api/buyer/offers` | Send initial trade offer to a farmer |
+| `POST` | `/api/buyer/requirements` | Post new bulk sourcing requirement |
+| `GET` | `/api/buyer/matched-farmers` | Discover matching farmer listings with AI scores |
+| `POST` | `/api/buyer/offers` | Send purchase offer to a farmer |
 | `POST` | `/api/buyer/offers/counter` | Counter a farmer's proposed pricing |
-| `POST` | `/api/buyer/offers/accept/{id}`| Accept farmer counter and create escrow-backed order |
+| `POST` | `/api/buyer/offers/accept/{id}`| Accept counter and create escrow-backed order |
 
 ### Transporter Services (`/api/transporter`)
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/transporter/available-loads`| Public load board of unassigned farm deliveries |
-| `POST` | `/api/transporter/accept-load` | Claim a delivery job and assign vehicle |
-| `GET` | `/api/transporter/my-trips` | View assigned active and completed shipments |
-| `POST` | `/api/transporter/update-status` | Advance delivery stage or finalize with recipient OTP |
+| `POST` | `/api/transporter/accept-load` | Claim delivery job and assign vehicle |
+| `GET` | `/api/transporter/my-trips` | View assigned active and completed trips |
+| `POST` | `/api/transporter/update-status` | Advance trip stage or finalize with recipient OTP |
 
-### Market Intelligence & AI (`/api/market`)
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/market/prices` | Live APMC mandi benchmark prices |
-| `GET` | `/api/market/ai-prediction` | 1D/3D/7D regression forecast & recommendation |
-| `GET` | `/api/market/best-market` | Net profit optimizer factoring in freight costs |
-| `GET` | `/api/market/demand-forecast` | 7-day demand index and supply deficit analysis |
-
-### Order & Escrow Management (`/api/orders`)
+### Order & Dispute Management (`/api/orders`)
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/orders/` | List orders filtered by user ID and role |
@@ -320,17 +395,11 @@ Interactive Swagger UI documentation is available locally at: **[http://127.0.0.
 ### Admin Operations (`/api/admin`)
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/admin/metrics` | Platform KPIs: GMV, trades, disputes, active loads |
+| `GET` | `/api/admin/metrics` | Platform KPIs: GMV, trade volume, active users |
 | `GET` | `/api/admin/kyc-pending` | Queue of unverified users |
-| `POST` | `/api/admin/kyc/verify/{id}` | Approve or reject user KYC |
-| `POST` | `/api/admin/mandi-price` | Update APMC benchmark rate |
-| `GET` | `/api/admin/disputes` | List all open and resolved disputes |
-| `POST` | `/api/admin/dispute/resolve` | Resolve dispute and release/refund escrow funds |
-
-### Voice Assistant (`/api/voice`)
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `POST` | `/api/voice/query` | Process vernacular natural language query (EN, HI, MR) |
+| `POST` | `/api/admin/kyc/verify/{id}` | Approve or reject KYC documents |
+| `GET` | `/api/admin/disputes` | List open disputes |
+| `POST` | `/api/admin/dispute/resolve` | Resolve dispute and release/refund escrow balance |
 
 ---
 
@@ -339,65 +408,70 @@ Interactive Swagger UI documentation is available locally at: **[http://127.0.0.
 ```
 AgroMitraX/
 │
-├── backend/                        # FastAPI Backend Service
-│   ├── routers/                    # Modular API Route Controllers
-│   │   ├── admin.py                # Admin metrics, KYC, mandi rates, disputes
-│   │   ├── auth.py                 # OTP login, session verification, user list
-│   │   ├── buyer.py                # Sourcing requirements, matching, offers
-│   │   ├── farmer.py               # Crop listing, AI scan, counter offers
-│   │   ├── market.py               # Mandi rates, AI forecasts, net profit
-│   │   ├── orders.py               # Order tracking, escrow status, disputes
-│   │   ├── transporter.py          # Load board, trip stages, OTP verification
-│   │   └── voice.py                # Natural language voice assistant router
-│   ├── ai_engine.py                # Computer Vision, regression, and matching algorithms
-│   ├── database.py                 # SQLAlchemy engine, declarative base, DB sessions
-│   ├── models.py                   # Relational ORM models (Users, Crops, Orders, etc.)
-│   ├── seed_data.py                # Demonstration dataset seeder
-│   ├── requirements.txt            # Python dependencies (FastAPI, Pillow, NumPy, etc.)
-│   ├── Procfile                    # Deployment execution command
-│   ├── .env.example                # Backend environment configuration
-│   └── main.py                     # Central FastAPI application instance & CORS
+├── backend/                             # FastAPI Backend Service
+│   ├── routers/                         # Route Controllers
+│   │   ├── admin.py                     # Admin metrics, KYC, disputes
+│   │   ├── auth.py                      # OTP authentication & sessions
+│   │   ├── buyer.py                     # Sourcing requirements, matching, offers
+│   │   ├── farmer.py                    # Crop listing, AI scan, counter offers
+│   │   ├── market.py                    # MSAMB rates, 3-layer data, net profit
+│   │   ├── orders.py                    # Order tracking, escrow status, disputes
+│   │   ├── transporter.py               # Load board, trip stages, OTP delivery
+│   │   └── voice.py                     # Trilingual voice assistant router
+│   ├── services/                        # Market Pipeline & Automation
+│   │   ├── msamb_scraper.py             # Official MSAMB daily scraper & snapshot
+│   │   ├── market_normalizer.py         # Dual-unit conversion & outlier guards
+│   │   ├── community_price_engine.py    # Farmer yard observation engine (±15%)
+│   │   └── market_sync_service.py       # Orchestration pipeline
+│   ├── ai_engine.py                     # CV grading, price forecasting, voice NLP
+│   ├── database.py                      # SQLAlchemy engine & session maker
+│   ├── models.py                        # Relational ORM models (168+ APMCs, Orders, etc.)
+│   ├── seed_data.py                     # Demonstration dataset seeder
+│   ├── requirements.txt                 # Backend Python dependencies
+│   ├── Procfile                         # Deployment execution command
+│   └── main.py                          # FastAPI application initialization & CORS
 │
-├── frontend/                       # React 18 + Vite Web Application
+├── frontend/                            # React 18 + Vite Web Application
 │   ├── src/
-│   │   ├── components/             # Reusable UI Components
-│   │   │   ├── AuthModal.jsx       # Trilingual phone OTP authentication modal
-│   │   │   ├── LandingPage.jsx     # Hero section, feature showcase, role entry
-│   │   │   ├── Navbar.jsx          # Role indicator, language picker, voice launcher
-│   │   │   └── VoiceModal.jsx      # Push-to-talk vernacular speech modal
-│   │   ├── pages/                  # Role-Specific Dashboards
-│   │   │   ├── FarmerDashboard.jsx # Scanner, market prices, AI forecast, offers
-│   │   │   ├── BuyerDashboard.jsx  # Sourcing board, requirements, escrow funding
+│   │   ├── components/                  # Reusable UI Components
+│   │   │   ├── AuthModal.jsx            # Trilingual phone OTP authentication modal
+│   │   │   ├── LandingPage.jsx          # Hero section, feature showcase, role entry
+│   │   │   ├── Navbar.jsx               # Role indicator, language picker, voice launcher
+│   │   │   └── VoiceModal.jsx           # Web Speech API push-to-talk modal
+│   │   ├── pages/                       # Stakeholder Dashboards & Views
+│   │   │   ├── FarmerDashboard.jsx      # Scanner, market prices, AI forecast, offers
+│   │   │   ├── BuyerDashboard.jsx       # Sourcing board, requirements, settlements
 │   │   │   ├── TransporterDashboard.jsx # Load board, trip stages, OTP delivery
-│   │   │   └── AdminDashboard.jsx  # KPI metrics, KYC review, dispute arbitration
+│   │   │   ├── AdminDashboard.jsx       # KPI metrics, KYC review, dispute arbitration
+│   │   │   └── MarketDirectory.jsx      # 168+ Maharashtra APMCs, 3-layer cards, dual-units
 │   │   ├── services/
-│   │   │   └── api.js              # Axios REST client with offline storage fallback
-│   │   ├── translations.js         # Comprehensive trilingual dictionary (EN, HI, MR)
-│   │   ├── App.jsx                 # View state switcher and authentication state
-│   │   ├── main.jsx                # Application root mount
-│   │   └── index.css               # Modern emerald design system styles
-│   ├── package.json                # Frontend dependencies (React, Lucide, Axios, Vite)
-│   ├── vite.config.js              # Vite bundler configuration
-│   └── .env.example                # Frontend environment configuration
+│   │   │   ├── api.js                   # Axios client with offline storage fallback
+│   │   │   └── marketsData.js           # Comprehensive Maharashtra 36-district registry
+│   │   ├── translations.js              # Comprehensive trilingual dictionary (EN, HI, MR)
+│   │   ├── App.jsx                      # View switcher and authentication state
+│   │   ├── main.jsx                     # Application mount + React ErrorBoundary
+│   │   └── index.css                    # Modern emerald design system styles
+│   ├── package.json                     # Frontend dependencies
+│   └── vite.config.js                   # Vite configuration
 │
-├── DEPLOY_RENDER.md                # Step-by-step Render deployment manual
-├── render.yaml                     # Infrastructure-as-code blueprint for Render
-├── requirements.txt                # Root-level requirements mirror
-├── start.bat                       # 1-Click dual-server launcher for Windows
-└── README.md                       # Comprehensive platform documentation
+├── agromitra.db                         # Pre-seeded SQLite database
+├── DEPLOY_RENDER.md                     # Render deployment guide
+├── render.yaml                          # Infrastructure-as-code blueprint
+├── start.bat                            # 1-Click launcher for Windows
+└── README.md                            # Complete platform documentation
 ```
 
 ---
 
 ## 🔑 Pre-Seeded Demo Accounts
 
-The database is pre-seeded with sample users for testing all four platform roles. When testing OTP authentication, use the simulated demo OTP: **`123456`**.
+The database is pre-seeded with sample users across all four roles. When authenticating with OTP, use the demo OTP: **`123456`**.
 
 | Role | Name | Phone Number | Location | Demo OTP | Features to Test |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Farmer** | Ramesh Patil | `9876543210` | Baramati, Pune | `123456` | Crop listing, AI scan, price prediction, counter-offer |
-| **Buyer** | Vikram Mehta (ABC Foods) | `9123456780` | Vashi, Navi Mumbai | `123456` | Post requirements, match farmers, lock escrow |
-| **Transporter** | Sanjay Shinde (Shinde Roadlines) | `9888777666` | Hadapsar, Pune | `123456` | Claim loads, progress shipment, verify OTP |
+| **Farmer** | Ramesh Patil | `9876543210` | Baramati, Pune | `123456` | Crop listing, AI quality scan, price prediction, counter-offers |
+| **Buyer** | Vikram Mehta (ABC Foods) | `9123456780` | Vashi, Navi Mumbai | `123456` | Post requirements, match farmers, escrow funding, settlements |
+| **Transporter** | Sanjay Shinde (Shinde Roadlines) | `9888777666` | Hadapsar, Pune | `123456` | Claim loads, progress trip stages, verify recipient OTP |
 | **Admin** | AgroMitra Super Admin | `9999900000` | Pune Central | `123456` | Review KPIs, verify KYC documents, resolve disputes |
 
 *Note: Order `#1024` is pre-seeded in the `IN_TRANSIT` status with Delivery Verification OTP: **`4829`**.*
@@ -413,7 +487,7 @@ The database is pre-seeded with sample users for testing all four platform roles
 ---
 
 ### Option 1: Quick Launch (Windows)
-Double-click [`start.bat`](file:///c:/Users/solan/OneDrive/Desktop/AgroMitraX/start.bat) in the project root. This starts both the FastAPI backend and the Vite frontend simultaneously.
+Double-click [`start.bat`](start.bat) in the project root. This starts both the FastAPI backend and Vite frontend simultaneously.
 
 ---
 
@@ -440,16 +514,16 @@ python -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 *Backend runs on: **[http://127.0.0.1:8000](http://127.0.0.1:8000)** | Swagger Docs: **[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)***
 
 #### 2. Start Frontend
-In a new terminal window:
+In a new terminal:
 ```bash
 # Navigate to frontend folder
 cd frontend
 
-# Install node dependencies
+# Install dependencies
 npm install
 
 # Start Vite development server
-npm run dev
+npm run dev -- --port 5173
 ```
 *Frontend runs on: **[http://localhost:5173](http://localhost:5173)***
 
@@ -458,13 +532,12 @@ npm run dev
 ## 🚀 Production Deployment
 
 ### Backend on Render
-The repository includes a ready-to-use [`render.yaml`](file:///c:/Users/solan/OneDrive/Desktop/AgroMitraX/render.yaml) blueprint:
 1. Push this repository to GitHub or GitLab.
 2. In the [Render Dashboard](https://dashboard.render.com/), choose **New + ➔ Blueprint**.
-3. Select your repository. Render automatically configures the Python web service, dependencies, and health check.
-4. Set optional environment variables:
+3. Select this repository. Render automatically reads [`render.yaml`](render.yaml) and configures the Python web service.
+4. Set environment variables:
    - `DATABASE_URL`: PostgreSQL connection string (defaults to SQLite if omitted).
-   - `FRONTEND_URL`: `*` or your production frontend domain.
+   - `FRONTEND_URL`: Production frontend URL or `*`.
 
 ### Frontend on Vercel / Netlify
 1. Connect your repository to Vercel or Netlify.
@@ -472,16 +545,17 @@ The repository includes a ready-to-use [`render.yaml`](file:///c:/Users/solan/On
 3. Set **Build Command** to `npm run build` and **Publish Directory** to `dist`.
 4. Add environment variable:
    ```env
-   VITE_API_BASE_URL=https://<your-render-backend-url>.onrender.com/api
+   VITE_API_BASE_URL=https://<your-backend-service>.onrender.com/api
    ```
 
 ---
 
 ## 🛡️ Security & Integrity
 
-- **Strict Escrow Protocol:** Funds are held in platform custody and cannot be released without matching the recipient's secure OTP.
-- **Role-Based Separation:** Clean architectural isolation between Farmer, Buyer, Transporter, and Admin operations.
-- **Dispute Audit Trail:** All offers and counter-offers maintain immutable JSON negotiation histories for admin arbitration.
+- **Strict Escrow Protocol:** Funds are held in platform custody and can only be released upon matching the recipient's secure OTP.
+- **Outlier Anomaly Guard:** Community ground observations that diverge by more than $\pm 15\%$ from official MSAMB benchmarks are automatically quarantined.
+- **Immutable Negotiation Trail:** All offers and counter-offers maintain timestamped JSON negotiation histories for admin arbitration.
+- **Client-Side Fault Isolation:** React `ErrorBoundary` wraps the UI tree, preventing silent white screens and presenting recovery tools.
 
 ---
 
