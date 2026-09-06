@@ -215,12 +215,19 @@ export default function App() {
 
       {/* Footer */}
       <footer style={{ background: '#ffffff', borderTop: '1px solid #e2e8f0', padding: '24px 20px', textAlign: 'center', color: '#64748b', fontSize: '0.82rem' }}>
-        <div style={{ maxWidth: '1360px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <div style={{ fontWeight: 700, color: '#0f172a' }}>
-            {t.appName} © 2026 — Smart India Hackathon (SIH) Agriculture Innovation
+        <div style={{ maxWidth: '1360px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <img 
+              src="/agromitrax-emblem.png" 
+              alt="AgroMitraX" 
+              style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} 
+            />
+            <span style={{ fontWeight: 800, color: '#0f172a' }}>
+              Agro<span style={{ color: '#ea580c' }}>Mitra</span><span style={{ color: '#1d4ed8' }}>X</span> © 2026 — Smart India Hackathon (SIH) Agriculture Innovation
+            </span>
           </div>
-          <div>
-            {t.tagline}
+          <div style={{ fontWeight: 600, color: '#475569' }}>
+            Connect • Trade • Grow — {t.tagline}
           </div>
         </div>
       </footer>

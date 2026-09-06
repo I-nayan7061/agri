@@ -134,17 +134,24 @@ export default function LandingPage({ onOpenAuth, onOpenVoice, onExploreMarkets,
           <div style={{ 
             display: 'inline-flex', 
             alignItems: 'center', 
-            gap: '6px', 
-            background: '#dcfce7', 
+            gap: '8px', 
+            background: '#ffffff', 
+            border: '1.5px solid #86efac',
             color: '#15803d', 
-            padding: '4px 12px', 
-            borderRadius: '20px', 
-            fontSize: '0.78rem', 
-            fontWeight: 700, 
+            padding: '5px 14px', 
+            borderRadius: '24px', 
+            fontSize: '0.8rem', 
+            fontWeight: 800, 
             letterSpacing: '0.5px',
-            marginBottom: '14px' 
+            marginBottom: '16px',
+            boxShadow: '0 2px 6px rgba(22, 163, 74, 0.12)'
           }}>
-            <span>🌱</span> {lt.heroTag || "AGROMITRAX — MAHARASHTRA AGRI NETWORK"}
+            <img 
+              src="/agromitrax-emblem.png" 
+              alt="Logo" 
+              style={{ width: '22px', height: '22px', borderRadius: '50%', objectFit: 'cover' }} 
+            />
+            <span>{lt.heroTag || "AGROMITRAX — CONNECT • TRADE • GROW"}</span>
           </div>
 
           <h1 style={{ 

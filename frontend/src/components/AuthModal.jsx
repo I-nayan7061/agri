@@ -166,15 +166,22 @@ export default function AuthModal({
     <div className="modal-overlay" style={{ zIndex: 9999 }}>
       <div className="modal-content animate-fade-in" style={{ padding: '26px 24px', maxWidth: '480px', width: '92%' }}>
         
-        {/* Header */}
+        {/* Header with Logo */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '18px' }}>
-          <div>
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
-              {mode === 'login' ? (t?.auth?.signInTitle || 'Sign In to AgroMitraX') : (t?.auth?.registerTitle || 'Create AgroMitraX Account')}
-            </h3>
-            <p style={{ fontSize: '0.82rem', color: '#64748b', margin: '4px 0 0 0' }}>
-              {t?.auth?.subtitle || 'Select your role to access your dedicated dashboard'}
-            </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <img 
+              src="/agromitrax-emblem.png" 
+              alt="AgroMitraX" 
+              style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '1.5px solid #86efac', boxShadow: '0 2px 5px rgba(22,163,74,0.2)' }} 
+            />
+            <div>
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                {mode === 'login' ? (t?.auth?.signInTitle || 'Sign In to AgroMitraX') : (t?.auth?.registerTitle || 'Create AgroMitraX Account')}
+              </h3>
+              <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0 0 0' }}>
+                {t?.auth?.subtitle || 'Select your role to access your dedicated dashboard'}
+              </p>
+            </div>
           </div>
           <button 
             type="button"

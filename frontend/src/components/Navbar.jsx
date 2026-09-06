@@ -38,25 +38,28 @@ export default function Navbar({
         {/* Brand Logo & Name */}
         <div 
           onClick={onNavigateHome} 
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flexShrink: 0 }}
+          style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flexShrink: 0 }}
         >
-          <div style={{ 
-            width: '34px', 
-            height: '34px', 
-            borderRadius: '8px', 
-            background: 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', 
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center',
-            boxShadow: '0 2px 5px rgba(22, 163, 74, 0.25)'
-          }}>
-            <Sprout size={20} color="#ffffff" />
-          </div>
+          <img 
+            src="/agromitrax-emblem.png" 
+            alt="AgroMitraX Logo" 
+            style={{ 
+              width: '40px', 
+              height: '40px', 
+              borderRadius: '50%',
+              objectFit: 'cover',
+              boxShadow: '0 2px 6px rgba(22, 163, 74, 0.22)',
+              border: '1.5px solid #86efac'
+            }} 
+          />
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1 }}>
-                AgroMitra<span style={{ color: '#16a34a' }}>X</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
+              <span style={{ fontSize: '1.2rem', fontWeight: 900, color: '#14532d', letterSpacing: '-0.02em', lineHeight: 1 }}>
+                Agro<span style={{ color: '#ea580c' }}>Mitra</span><span style={{ color: '#1d4ed8' }}>X</span>
               </span>
+            </div>
+            <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.6px', textTransform: 'uppercase', marginTop: '2px' }}>
+              Connect • Trade • Grow
             </div>
           </div>
         </div>
