@@ -9,7 +9,7 @@ import { api } from '../services/api';
 import { translations } from '../translations';
 import MarketDirectory from './MarketDirectory';
 
-export default function BuyerDashboard({ user, language = 'en', t: propT }) {
+export default function BuyerDashboard({ user, onRequireAuth = null, language = 'en', t: propT }) {
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'requirements' | 'markets' | 'farmers' | 'offers' | 'orders' | 'storage'
   const [requirements, setRequirements] = useState([]);
   const [matchedFarmers, setMatchedFarmers] = useState([]);
@@ -79,6 +79,11 @@ export default function BuyerDashboard({ user, language = 'en', t: propT }) {
 
   const handlePostSubmit = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register as a Buyer to publish purchase requirements.");
+      setShowPostModal(false);
+      return;
+    }
     await api.postRequirement({
       buyer_id: user?.id || 2,
       crop_name: postCrop,
@@ -95,6 +100,11 @@ export default function BuyerDashboard({ user, language = 'en', t: propT }) {
 
   const handleSendOfferSubmit = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register as a Buyer to send purchase offers.");
+      setSelectedFarmerForOffer(null);
+      return;
+    }
     if (!selectedFarmerForOffer) return;
     await api.sendBuyerOffer({
       buyer_id: user?.id || 2,
@@ -110,6 +120,10 @@ export default function BuyerDashboard({ user, language = 'en', t: propT }) {
   };
 
   const handleAcceptOffer = async (offerId) => {
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register to accept counter offers.");
+      return;
+    }
     try {
       const res = await api.acceptBuyerOffer(offerId);
       alert(res.message || "Counter-offer accepted! Order confirmed and escrow safely locked.");
@@ -122,6 +136,11 @@ export default function BuyerDashboard({ user, language = 'en', t: propT }) {
 
   const handleSendCounter = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register to negotiate offers.");
+      setActiveNegotiateOffer(null);
+      return;
+    }
     if (!counterPrice || !activeNegotiateOffer) return;
     try {
       await api.counterBuyerOffer(

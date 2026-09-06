@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navbar from './components/Navbar';
 import LandingPage from './components/LandingPage';
 import AuthModal from './components/AuthModal';
@@ -11,30 +11,67 @@ import AdminDashboard from './pages/AdminDashboard';
 import { translations } from './translations';
 
 export default function App() {
-  const [user, setUser] = useState(null); // null = Landing Page, or { id, name, role, phone, village_or_city }
-  const [currentView, setCurrentView] = useState('home'); // 'home' | 'directory' | 'dashboard'
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('agromitra_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  }); // null = Guest / Landing Page, or { id, name, role, phone, village_or_city }
+  
+  const [currentView, setCurrentView] = useState(() => {
+    try {
+      const saved = localStorage.getItem('agromitra_user');
+      return saved ? 'dashboard' : 'home';
+    } catch {
+      return 'home';
+    }
+  }); // 'home' | 'directory' | 'dashboard'
+
   const [targetMarketId, setTargetMarketId] = useState(null);
   const [language, setLanguage] = useState(() => {
     return localStorage.getItem('agromitra_language') || 'en';
   });
+  
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
+  const [authRole, setAuthRole] = useState('farmer');
+  const [authPromptReason, setAuthPromptReason] = useState('');
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
 
   const t = translations[language] || translations.en;
+
+  // Listen to 401 unauthenticated events from Axios interceptor
+  useEffect(() => {
+    const handleAuthRequiredEvent = (e) => {
+      const reason = e?.detail?.message || "Sign in or create an account to perform this action.";
+      handleRequireAuth(reason, 'login');
+    };
+    window.addEventListener('agromitra_auth_required', handleAuthRequiredEvent);
+    return () => window.removeEventListener('agromitra_auth_required', handleAuthRequiredEvent);
+  }, []);
 
   const handleLanguageChange = (newLang) => {
     setLanguage(newLang);
     localStorage.setItem('agromitra_language', newLang);
   };
 
-  const handleOpenAuth = (mode = 'login') => {
+  const handleOpenAuth = (mode = 'login', role = 'farmer', reason = '') => {
     setAuthMode(mode);
+    setAuthRole(role || 'farmer');
+    setAuthPromptReason(reason || '');
     setAuthModalOpen(true);
+  };
+
+  const handleRequireAuth = (reason = '', preferredMode = 'login', preferredRole = 'farmer') => {
+    handleOpenAuth(preferredMode, preferredRole, reason);
   };
 
   const handleLoginSuccess = (userData) => {
     setUser(userData);
+    localStorage.setItem('agromitra_user', JSON.stringify(userData));
+    setAuthModalOpen(false);
     setCurrentView('dashboard');
     if (userData?.preferred_language && ['en', 'hi', 'mr'].includes(userData.preferred_language)) {
       handleLanguageChange(userData.preferred_language);
@@ -43,6 +80,7 @@ export default function App() {
 
   const handleLogout = () => {
     setUser(null);
+    localStorage.removeItem('agromitra_user');
     setCurrentView('home');
   };
 
@@ -70,13 +108,15 @@ export default function App() {
       newId = 5;
     }
 
-    setUser({
+    const updatedUser = {
       ...user,
       id: newId,
       name: newName,
       role: newRole,
       village_or_city: newVillage
-    });
+    };
+    setUser(updatedUser);
+    localStorage.setItem('agromitra_user', JSON.stringify(updatedUser));
     setCurrentView('dashboard');
   };
 
@@ -119,7 +159,13 @@ export default function App() {
                 ← {user ? 'Back to Dashboard' : 'Back to Home'}
               </button>
             </div>
-            <MarketDirectory language={language} t={t} initialMarketId={targetMarketId} />
+            <MarketDirectory 
+              user={user}
+              onRequireAuth={handleRequireAuth}
+              language={language} 
+              t={t} 
+              initialMarketId={targetMarketId} 
+            />
           </div>
         ) : !user ? (
           <LandingPage
@@ -131,10 +177,38 @@ export default function App() {
           />
         ) : (
           <div>
-            {user.role === 'farmer' && <FarmerDashboard user={user} language={language} t={t} />}
-            {user.role === 'buyer' && <BuyerDashboard user={user} language={language} t={t} />}
-            {user.role === 'transporter' && <TransporterDashboard user={user} language={language} t={t} />}
-            {user.role === 'admin' && <AdminDashboard user={user} language={language} t={t} />}
+            {user.role === 'farmer' && (
+              <FarmerDashboard 
+                user={user} 
+                onRequireAuth={handleRequireAuth}
+                language={language} 
+                t={t} 
+              />
+            )}
+            {user.role === 'buyer' && (
+              <BuyerDashboard 
+                user={user} 
+                onRequireAuth={handleRequireAuth}
+                language={language} 
+                t={t} 
+              />
+            )}
+            {user.role === 'transporter' && (
+              <TransporterDashboard 
+                user={user} 
+                onRequireAuth={handleRequireAuth}
+                language={language} 
+                t={t} 
+              />
+            )}
+            {user.role === 'admin' && (
+              <AdminDashboard 
+                user={user} 
+                onRequireAuth={handleRequireAuth}
+                language={language} 
+                t={t} 
+              />
+            )}
           </div>
         )}
       </main>
@@ -156,6 +230,8 @@ export default function App() {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         initialMode={authMode}
+        initialRole={authRole}
+        promptReason={authPromptReason}
         onLoginSuccess={handleLoginSuccess}
         language={language}
         t={t}

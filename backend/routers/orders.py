@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
 from database import get_db
+from auth_guard import get_current_user_required
 import models
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
@@ -82,7 +83,7 @@ def get_order_details(order_id: int, db: Session = Depends(get_db)):
     }
 
 @router.post("/dispute")
-def raise_dispute(req: RaiseDisputeRequest, db: Session = Depends(get_db)):
+def raise_dispute(req: RaiseDisputeRequest, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     order = db.query(models.Order).filter(models.Order.id == req.order_id).first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")

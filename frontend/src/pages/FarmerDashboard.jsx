@@ -8,7 +8,7 @@ import {
 import { api } from '../services/api';
 import MarketDirectory from './MarketDirectory';
 
-export default function FarmerDashboard({ user, language = 'en', t }) {
+export default function FarmerDashboard({ user, onRequireAuth = null, language = 'en', t }) {
   const [activeTab, setActiveTab] = useState('overview'); 
   // 'overview', 'crops', 'prices', 'markets', 'buyers', 'negotiations', 'orders', 'logistics', 'storage', 'payments'
   
@@ -34,6 +34,11 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
   const [newCropVariety, setNewCropVariety] = useState('Vaibhav Red');
   const [qualityScanning, setQualityScanning] = useState(false);
   const [qualityResult, setQualityResult] = useState(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [capturedImagePreview, setCapturedImagePreview] = useState(null);
+  const videoRef = React.useRef(null);
+  const fileInputRef = React.useRef(null);
+  const mediaStreamRef = React.useRef(null);
 
   // Negotiation Modal
   const [activeNegotiateOffer, setActiveNegotiateOffer] = useState(null);
@@ -50,6 +55,92 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
   useEffect(() => {
     loadData();
   }, [selectedCrop, selectedLotQuantity]);
+
+  // Clean up camera stream if modal closes
+  useEffect(() => {
+    if (!showAddModal && mediaStreamRef.current) {
+      stopCameraStream();
+    }
+  }, [showAddModal]);
+
+  const stopCameraStream = () => {
+    if (mediaStreamRef.current) {
+      mediaStreamRef.current.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  const startCamera = async () => {
+    setQualityResult(null);
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        mediaStreamRef.current = stream;
+        setCameraActive(true);
+        setTimeout(() => {
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.play();
+          }
+        }, 150);
+      } else {
+        alert("Camera access is not supported on this browser. Please upload an image file.");
+      }
+    } catch (err) {
+      console.error("Camera access error:", err);
+      alert("Camera permission was denied or unavailable. You can click 'Upload Photo' to select an image from your device.");
+    }
+  };
+
+  const captureCameraPhoto = async () => {
+    if (!videoRef.current) return;
+    try {
+      const video = videoRef.current;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      stopCameraStream();
+
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.88));
+      const previewUrl = URL.createObjectURL(blob);
+      setCapturedImagePreview(previewUrl);
+
+      const file = new File([blob], `${newCropName.toLowerCase()}_camera_capture.jpg`, { type: 'image/jpeg' });
+      await processImageAnalysis(file);
+    } catch (err) {
+      console.error("Error capturing photo:", err);
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    stopCameraStream();
+    const previewUrl = URL.createObjectURL(file);
+    setCapturedImagePreview(previewUrl);
+    await processImageAnalysis(file);
+  };
+
+  const processImageAnalysis = async (file) => {
+    setQualityScanning(true);
+    setQualityResult(null);
+    try {
+      const res = await api.analyzeCropQuality(file, newCropName);
+      setQualityResult(res);
+    } catch (err) {
+      console.error("Quality scan failed:", err);
+      alert("Quality analysis failed. Please try capturing or uploading again.");
+    } finally {
+      setQualityScanning(false);
+    }
+  };
 
   const loadData = async () => {
     const cropsData = await api.getCrops(user?.id || 1);
@@ -88,50 +179,39 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
     return 0; // 'CREATED'
   };
 
-  const handleQualityScan = async (fileInput = null) => {
-    setQualityScanning(true);
-    try {
-      let fileToUpload = fileInput;
-      if (!fileToUpload) {
-        // Create an in-memory test image blob for instant camera simulation
-        const canvas = document.createElement('canvas');
-        canvas.width = 256;
-        canvas.height = 256;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = newCropName === 'Tomato' ? '#dc2626' : (newCropName === 'Onion' ? '#d97706' : '#65a30d');
-        ctx.fillRect(0, 0, 256, 256);
-        ctx.fillStyle = '#16a34a';
-        ctx.fillRect(110, 10, 36, 40); // stem
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg'));
-        fileToUpload = new File([blob], `${newCropName.toLowerCase()}_scan.jpg`, { type: 'image/jpeg' });
-      }
 
-      const res = await api.analyzeCropQuality(fileToUpload, newCropName);
-      setQualityResult(res);
-    } catch (err) {
-      console.error("Quality scan failed:", err);
-    } finally {
-      setQualityScanning(false);
-    }
-  };
 
   const handleAddCropSubmit = async (e) => {
     e.preventDefault();
-    await api.addCrop({
-      farmer_id: user?.id || 1,
-      name: newCropName,
-      variety: newCropVariety,
-      quantity_kg: Number(newCropQty),
-      expected_price_per_kg: Number(newCropPrice),
-      location: user?.village_or_city || 'Baramati, Pune'
-    });
-    setShowAddModal(false);
-    setQualityResult(null);
-    loadData();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register as a Farmer to list crops for sale.");
+      setShowAddModal(false);
+      return;
+    }
+    try {
+      await api.addCrop({
+        farmer_id: user?.id || 1,
+        name: newCropName,
+        variety: newCropVariety,
+        quantity_kg: Number(newCropQty),
+        expected_price_per_kg: Number(newCropPrice),
+        location: user?.village_or_city || 'Baramati, Pune'
+      });
+      setShowAddModal(false);
+      setQualityResult(null);
+      loadData();
+    } catch (err) {
+      console.error("Add crop failed", err);
+    }
   };
 
   const handleSendCounter = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register to negotiate offers.");
+      setActiveNegotiateOffer(null);
+      return;
+    }
     if (!activeNegotiateOffer || !counterPrice) return;
     await api.counterOffer(
       activeNegotiateOffer.id, 
@@ -147,6 +227,10 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
   };
 
   const handleAcceptOffer = async (offerId) => {
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register to accept buyer purchase offers.");
+      return;
+    }
     await api.acceptOffer(offerId);
     alert(t?.farmer?.offerAcceptedAlert || "Offer accepted! Digital Order created with Escrow security.");
     loadData();
@@ -154,6 +238,11 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
 
   const handleBookStorage = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register to book cold storage space.");
+      setShowStorageModal(false);
+      return;
+    }
     if (!selectedWarehouse) return;
     await api.bookStorage({
       user_id: user?.id || 1,
@@ -904,33 +993,123 @@ export default function FarmerDashboard({ user, language = 'en', t }) {
                 </div>
               </div>
 
-              {/* Digital Quality Assessment Trigger */}
-              <div style={{ border: '1px dashed #bbf7d0', padding: '14px', borderRadius: '8px', background: '#f0fdf4', textAlign: 'center' }}>
-                <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#166534', marginBottom: '4px' }}>
-                  Digital Optical Quality Assessment
+              {/* Digital Quality Assessment with Live Camera Viewfinder & File Upload */}
+              <div style={{ border: '1px dashed #86efac', padding: '16px', borderRadius: '10px', background: '#f0fdf4' }}>
+                <div style={{ fontWeight: 800, fontSize: '0.88rem', color: '#166534', marginBottom: '4px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <span>📸 AI Optical Crop Assessment</span>
+                  <span className="badge badge-green" style={{ fontSize: '0.68rem' }}>Live CV Model</span>
                 </div>
-                <div style={{ fontSize: '0.76rem', color: '#64748b', marginBottom: '10px' }}>
-                  Estimate Grade A/B/C optical grade before listing to maximize buyer offers.
+                <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '12px' }}>
+                  Capture a photo of your {newCropName} using your camera or upload an image to analyze real ripeness and defects.
                 </div>
-                <button 
-                  type="button" 
-                  onClick={() => handleQualityScan()}
-                  className="btn btn-secondary"
-                  disabled={qualityScanning}
-                  style={{ padding: '6px 14px', fontSize: '0.8rem', color: '#15803d', borderColor: '#bbf7d0', background: '#ffffff' }}
-                >
-                  <Camera size={15} color="#16a34a" />
-                  <span>{qualityScanning ? "Analyzing..." : "Run Quality Scan"}</span>
-                </button>
 
-                {qualityResult && (
-                  <div style={{ marginTop: '10px', textAlign: 'left', background: '#ffffff', padding: '10px', borderRadius: '6px', fontSize: '0.78rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#15803d' }}>
-                      <span>Certified Grade:</span>
-                      <span>{qualityResult.estimated_grade} ({qualityResult.confidence_pct}%)</span>
+                {/* Hidden File Input for Direct Gallery / Storage Upload */}
+                <input 
+                  type="file" 
+                  ref={fileInputRef}
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFileUpload}
+                  style={{ display: 'none' }}
+                />
+
+                {/* Live Camera Viewfinder Stream */}
+                {cameraActive && (
+                  <div style={{ marginBottom: '12px', textAlign: 'center' }}>
+                    <div style={{ position: 'relative', width: '100%', maxWidth: '320px', margin: '0 auto', borderRadius: '8px', overflow: 'hidden', background: '#000', border: '2px solid #16a34a' }}>
+                      <video 
+                        ref={videoRef} 
+                        playsInline 
+                        muted 
+                        style={{ width: '100%', height: '220px', objectFit: 'cover' }}
+                      />
+                      <div style={{ position: 'absolute', bottom: '8px', left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: '8px' }}>
+                        <button 
+                          type="button" 
+                          onClick={captureCameraPhoto}
+                          className="btn btn-primary"
+                          style={{ padding: '6px 16px', fontSize: '0.82rem', boxShadow: '0 2px 6px rgba(0,0,0,0.4)' }}
+                        >
+                          ● Take Snapshot
+                        </button>
+                        <button 
+                          type="button" 
+                          onClick={stopCameraStream}
+                          className="btn btn-secondary"
+                          style={{ padding: '6px 12px', fontSize: '0.82rem', background: 'rgba(255,255,255,0.9)' }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
-                    <div style={{ color: '#64748b', marginTop: '2px' }}>
-                      {qualityResult.attributes?.color_uniformity} • {qualityResult.attributes?.firmness}
+                  </div>
+                )}
+
+                {/* Captured or Uploaded Photo Preview */}
+                {!cameraActive && capturedImagePreview && (
+                  <div style={{ marginBottom: '12px', textAlign: 'center' }}>
+                    <div style={{ position: 'relative', display: 'inline-block' }}>
+                      <img 
+                        src={capturedImagePreview} 
+                        alt="Crop Analysis" 
+                        style={{ width: '100px', height: '100px', objectFit: 'cover', borderRadius: '8px', border: '2px solid #16a34a' }} 
+                      />
+                      <span style={{ position: 'absolute', bottom: '4px', right: '4px', background: '#16a34a', color: '#fff', fontSize: '0.65rem', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
+                        Scanned
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Camera & File Upload Action Buttons */}
+                {!cameraActive && (
+                  <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                    <button 
+                      type="button" 
+                      onClick={startCamera}
+                      className="btn btn-secondary"
+                      disabled={qualityScanning}
+                      style={{ padding: '7px 14px', fontSize: '0.82rem', color: '#15803d', borderColor: '#86efac', background: '#ffffff', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <Camera size={15} color="#16a34a" />
+                      <span>{capturedImagePreview ? "Retake Camera Photo" : "Open Camera"}</span>
+                    </button>
+                    <button 
+                      type="button" 
+                      onClick={() => fileInputRef.current?.click()}
+                      className="btn btn-secondary"
+                      disabled={qualityScanning}
+                      style={{ padding: '7px 14px', fontSize: '0.82rem', color: '#1e293b', borderColor: '#cbd5e1', background: '#ffffff', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                      <span>📁 Upload Photo</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Analysis Loading State */}
+                {qualityScanning && (
+                  <div style={{ marginTop: '10px', fontSize: '0.8rem', color: '#15803d', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
+                    <span className="spinner" style={{ width: '14px', height: '14px', border: '2px solid #16a34a', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }}></span>
+                    <span>Analyzing pixels, surface RGB distribution & ripeness...</span>
+                  </div>
+                )}
+
+                {/* Real Analysis Results from Computer Vision */}
+                {qualityResult && (
+                  <div style={{ marginTop: '12px', textAlign: 'left', background: '#ffffff', padding: '12px', borderRadius: '8px', border: '1px solid #bbf7d0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 800, color: '#15803d', fontSize: '0.88rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '6px', marginBottom: '6px' }}>
+                      <span>Certified Grade:</span>
+                      <span className="badge badge-green">{qualityResult.estimated_grade} ({qualityResult.confidence_pct}% Conf.)</span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '0.76rem', color: '#475569' }}>
+                      <div><strong>Ripeness:</strong> {qualityResult.attributes?.color_uniformity}</div>
+                      <div><strong>Defects:</strong> {qualityResult.attributes?.surface_defects}</div>
+                      <div style={{ gridColumn: 'span 2' }}><strong>Quality Standard:</strong> {qualityResult.attributes?.firmness}</div>
+                      {qualityResult.pixel_telemetry && (
+                        <div style={{ gridColumn: 'span 2', fontSize: '0.7rem', color: '#94a3b8', marginTop: '2px' }}>
+                          Sensor RGB: [{qualityResult.pixel_telemetry.r_mean}, {qualityResult.pixel_telemetry.g_mean}, {qualityResult.pixel_telemetry.b_mean}] • Resolution: {qualityResult.pixel_telemetry.resolution}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

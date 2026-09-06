@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from pydantic import BaseModel
 from database import get_db
+from auth_guard import get_current_user_required
 import models
 
 router = APIRouter(prefix="/api/storage", tags=["storage"])
@@ -25,7 +26,7 @@ def get_warehouses(district: Optional[str] = None, type: Optional[str] = None, d
     return query.all()
 
 @router.post("/book")
-def book_storage(req: StorageBookingRequest, db: Session = Depends(get_db)):
+def book_storage(req: StorageBookingRequest, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     wh = db.query(models.Warehouse).filter(models.Warehouse.id == req.warehouse_id).first()
     if not wh:
         raise HTTPException(status_code=404, detail="Warehouse not found")

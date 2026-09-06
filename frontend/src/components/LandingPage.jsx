@@ -1,14 +1,58 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   TrendingUp, ShieldCheck, Truck, ArrowRight, Mic, CheckCircle, 
   MapPin, DollarSign, BarChart3, Users, Building2, ChevronRight, Lock, Sparkles, Search
 } from 'lucide-react';
+import { api } from '../services/api';
 
 export default function LandingPage({ onOpenAuth, onOpenVoice, onExploreMarkets, language = 'en', t }) {
   const lt = t?.landing || {};
   const [searchTerm, setSearchTerm] = useState('');
+  const [liveMandiCards, setLiveMandiCards] = useState([]);
+  const [lastUpdatedTime, setLastUpdatedTime] = useState('Today, 10:42 AM');
 
-  const liveMandiCards = [
+  useEffect(() => {
+    loadDynamicPrices();
+  }, []);
+
+  const loadDynamicPrices = async () => {
+    try {
+      const data = await api.getMarketDirectory('All', 'All', '', 'kg');
+      if (data && data.length > 0) {
+        // Select prominent mandis for the homepage snapshot
+        const targetMandis = ['pune', 'nashik', 'satara', 'lasalgaon', 'mumbai', 'latur', 'nagpur', 'kolhapur'];
+        const selected = data
+          .filter(m => targetMandis.some(t => m.name.toLowerCase().includes(t)))
+          .slice(0, 6)
+          .map(m => {
+            return {
+              mandi: m.name,
+              district: m.district,
+              updated: m.commodities?.[0]?.source_reported_at || 'Today, 10:42 AM',
+              crops: (m.commodities || []).slice(0, 2).map(c => ({
+                name: c.crop_name,
+                modal: `₹${c.modal_price_kg || c.modal_price}/kg`,
+                minMax: `₹${c.min_price_kg || c.min_price}–₹${c.max_price_kg || c.max_price}`,
+                trend: c.price_trend === 'UP' ? '▲ Up' : (c.price_trend === 'DOWN' ? '▼ Down' : '■ Steady')
+              }))
+            };
+          });
+
+        if (selected.length > 0) {
+          setLiveMandiCards(selected);
+          if (selected[0]?.updated) setLastUpdatedTime(selected[0].updated);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn("Using fallback snapshot for landing page prices", e);
+    }
+
+    // Default verified snapshot if API request is pending or offline
+    setLiveMandiCards(defaultFallbackCards);
+  };
+
+  const defaultFallbackCards = [
     {
       mandi: "Pune Market Yard",
       district: "Pune",
@@ -209,7 +253,7 @@ export default function LandingPage({ onOpenAuth, onOpenVoice, onExploreMarkets,
                 </span>
               </div>
               <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '2px' }}>
-                Last updated: Today, 10:42 AM • Daily official arrivals & modal rates
+                Last updated: {lastUpdatedTime} • Daily official arrivals & modal rates
               </div>
             </div>
 

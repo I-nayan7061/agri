@@ -1,15 +1,49 @@
 import axios from 'axios';
 import { MAHARASHTRA_MARKETS_MASTER } from './marketsData';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api';
 
 const client = axios.create({
   baseURL: API_BASE,
-  timeout: 5000,
+  timeout: 12000,
   headers: {
     'Content-Type': 'application/json'
   }
 });
+
+// Auto-attach user auth credentials if logged in
+client.interceptors.request.use((config) => {
+  try {
+    const raw = localStorage.getItem('agromitra_user');
+    if (raw) {
+      const u = JSON.parse(raw);
+      if (u?.id) {
+        config.headers['X-User-Id'] = String(u.id);
+        config.headers['Authorization'] = `Bearer jwt-token-demo-${u.id}-${u.role || 'farmer'}`;
+      }
+    }
+  } catch (e) {
+    // Ignore JSON parse errors
+  }
+  return config;
+});
+
+// Intercept 401 Unauthorized responses to notify UI access control
+client.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('agromitra_auth_required', {
+          detail: {
+            message: error.response.data?.detail || "Authentication required: Please login or sign up."
+          }
+        }));
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 // Offline Mock Cache Fallback
 const OFFLINE_STORAGE_KEY = 'agromitra_offline_cache';

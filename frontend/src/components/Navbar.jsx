@@ -134,6 +134,9 @@ export default function Navbar({
           {/* User Auth Section */}
           {user ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#166534', background: '#dcfce7', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap' }}>
+                {user.name ? user.name.split(' ')[0] : 'User'}
+              </span>
               <select
                 value={user.role}
                 onChange={(e) => onSwitchRole(e.target.value)}
@@ -164,13 +167,20 @@ export default function Navbar({
               </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button 
                 onClick={() => onOpenAuth('login')} 
-                className="btn btn-primary"
-                style={{ padding: '6px 12px', fontSize: '0.8rem', borderRadius: '8px' }}
+                className="btn btn-secondary"
+                style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '8px', background: '#ffffff', color: '#0f172a', fontWeight: 700 }}
               >
                 <span>{t?.nav?.login || 'Login'}</span>
+              </button>
+              <button 
+                onClick={() => onOpenAuth('register')} 
+                className="btn btn-primary"
+                style={{ padding: '6px 12px', fontSize: '0.78rem', borderRadius: '8px', background: '#16a34a', borderColor: '#16a34a' }}
+              >
+                <span>{t?.nav?.register || 'Sign Up'}</span>
               </button>
             </div>
           )}

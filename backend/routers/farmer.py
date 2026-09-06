@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from database import get_db
+from auth_guard import get_current_user_required, get_current_user_optional
 import models
 import ai_engine
 
@@ -41,7 +42,7 @@ async def analyze_crop_quality(crop_name: str = Form("Tomato"), file: UploadFile
     return result
 
 @router.post("/crops")
-def add_crop(crop_in: CropCreate, db: Session = Depends(get_db)):
+def add_crop(crop_in: CropCreate, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     crop = models.Crop(
         farmer_id=crop_in.farmer_id,
         name=crop_in.name,
@@ -132,7 +133,7 @@ def get_farmer_offers(farmer_id: int = 1, db: Session = Depends(get_db)):
     return enriched_offers
 
 @router.post("/offers/accept/{offer_id}")
-def accept_offer(offer_id: int, db: Session = Depends(get_db)):
+def accept_offer(offer_id: int, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     offer = db.query(models.Offer).filter(models.Offer.id == offer_id).first()
     if not offer:
         raise HTTPException(status_code=404, detail="Offer not found")
@@ -174,7 +175,7 @@ def accept_offer(offer_id: int, db: Session = Depends(get_db)):
     return {"success": True, "message": "Offer accepted and order created!", "order_id": order.id}
 
 @router.post("/offers/counter")
-def counter_offer(req: OfferNegotiate, db: Session = Depends(get_db)):
+def counter_offer(req: OfferNegotiate, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     offer = db.query(models.Offer).filter(models.Offer.id == req.offer_id).first()
     if not offer:
         raise HTTPException(status_code=404, detail="Offer not found")
@@ -220,7 +221,7 @@ def counter_offer(req: OfferNegotiate, db: Session = Depends(get_db)):
     }
 
 @router.delete("/crops/{crop_id}")
-def delete_crop(crop_id: int, db: Session = Depends(get_db)):
+def delete_crop(crop_id: int, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     crop = db.query(models.Crop).filter(models.Crop.id == crop_id).first()
     if not crop:
         raise HTTPException(status_code=404, detail="Crop listing not found")

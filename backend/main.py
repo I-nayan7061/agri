@@ -24,12 +24,22 @@ app = FastAPI(
 )
 
 # Enable CORS for Frontend (Vite, Local, and Deployed Clients on Render/Vercel)
-frontend_url = os.getenv("FRONTEND_URL", "*")
-origins = ["*"] if frontend_url == "*" else [frontend_url, "http://localhost:5173", "http://127.0.0.1:5173"]
+frontend_url = os.getenv("FRONTEND_URL", "")
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+if frontend_url and frontend_url != "*":
+    origins.append(frontend_url)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
+    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:[0-9]+)?",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

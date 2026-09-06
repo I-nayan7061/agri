@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from database import get_db
+from auth_guard import get_current_user_required, get_current_user_optional
 import models
 import ai_engine
 
@@ -37,7 +38,7 @@ def get_buyer_requirements(buyer_id: int = 2, db: Session = Depends(get_db)):
     return reqs
 
 @router.post("/requirements")
-def post_requirement(req_in: RequirementCreate, db: Session = Depends(get_db)):
+def post_requirement(req_in: RequirementCreate, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     new_req = models.BuyerRequirement(
         buyer_id=req_in.buyer_id,
         crop_name=req_in.crop_name,
@@ -109,7 +110,7 @@ def get_matched_farmers(requirement_id: Optional[int] = None, crop_name: Optiona
     return matched_list
 
 @router.post("/offers")
-def send_offer(offer_in: SendOfferRequest, db: Session = Depends(get_db)):
+def send_offer(offer_in: SendOfferRequest, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     crop = db.query(models.Crop).filter(models.Crop.id == offer_in.crop_id).first()
     if not crop:
         raise HTTPException(status_code=404, detail="Crop not found")
@@ -166,7 +167,7 @@ def send_offer(offer_in: SendOfferRequest, db: Session = Depends(get_db)):
     }
 
 @router.post("/offers/counter")
-def buyer_counter_offer(req: BuyerCounterRequest, db: Session = Depends(get_db)):
+def buyer_counter_offer(req: BuyerCounterRequest, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     offer = db.query(models.Offer).filter(models.Offer.id == req.offer_id).first()
     if not offer:
         raise HTTPException(status_code=404, detail="Offer not found")
@@ -234,7 +235,7 @@ def get_buyer_offers(buyer_id: int = 2, db: Session = Depends(get_db)):
     return enriched_offers
 
 @router.post("/offers/accept/{offer_id}")
-def accept_buyer_counter_offer(offer_id: int, db: Session = Depends(get_db)):
+def accept_buyer_counter_offer(offer_id: int, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     offer = db.query(models.Offer).filter(models.Offer.id == offer_id).first()
     if not offer:
         raise HTTPException(status_code=404, detail="Offer not found")

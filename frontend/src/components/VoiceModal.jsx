@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Mic, X, Volume2, Send, Building2, ChevronRight, TrendingUp, MapPin, AlertCircle, RotateCcw } from 'lucide-react';
+import { Mic, X, Volume2, Send, Building2, ChevronRight, TrendingUp, MapPin, AlertCircle, RotateCcw, ShieldAlert, Sparkles, Package, Clock, CheckCircle } from 'lucide-react';
 import { api } from '../services/api';
 
 export default function VoiceModal({ isOpen, onClose, onNavigateMarket = null, language = 'en', t }) {
@@ -71,25 +71,28 @@ export default function VoiceModal({ isOpen, onClose, onNavigateMarket = null, l
 
   const quickPrompts = {
     mr: [
-      "पुण्यात टोमॅटोचा भाव काय आहे?",
-      "लासलगावमध्ये आज कांद्याचा भाव काय आहे?",
-      "सोयाबीन विकण्यासाठी सर्वात चांगली बाजारपेठ कोणती आहे?",
-      "साताऱ्यात आले व हळदीचा भाव किती आहे?",
-      "लातूरमध्ये सोयाबीनचा आजचा दर काय आहे?"
+      "पुण्यात टोमॅटोचा आजचा भाव काय आहे?",
+      "सोयाबीन विकण्यासाठी सर्वात चांगली बाजारपेठ कोणती?",
+      "क्वालिटी स्कॅनर कसा वापरतात?",
+      "एस्क्रो सुरक्षित पेमेंट कसे काम करते?",
+      "पुणे किंवा बारामतीत शीतगृह (कोल्ड स्टोरेज) कुठे आहे?",
+      "पुणे जिल्ह्यात किती एपीएमसी बाजारपेठा आहेत?"
     ],
     hi: [
       "पुणे में आज टमाटर का क्या भाव है?",
-      "लासलगांव में आज प्याज का भाव क्या है?",
-      "प्याज बेचने के लिए सबसे अच्छी मंडी कौन सी है?",
-      "सतारा में अदरक और हल्दी का क्या भाव है?",
-      "लातूर में सोयाबीन का आज का रेट क्या है?"
+      "सोयाबीन बेचने के लिए सबसे अच्छी मंडी कौन सी है?",
+      "एआई क्वालिटी स्कैनर कैसे काम करता है?",
+      "एस्क्रो सुरक्षित भुगतान कैसे काम करता है?",
+      "पुणे या बारामती में कोल्ड स्टोरेज कहाँ उपलब्ध है?",
+      "महाराष्ट्र में कुल कितनी मंडियां हैं?"
     ],
     en: [
-      "What is today's tomato price in Pune?",
-      "What is today's onion price in Lasalgaon?",
-      "Where can I sell my soybean for highest profit?",
-      "What is ginger and turmeric price in Satara?",
-      "Which market has the highest cotton price?"
+      "What is today's lady finger rate in Pune?",
+      "Where should I sell my onion for highest profit?",
+      "How does the AI quality scanner work?",
+      "How does milestone escrow payment protect farmers?",
+      "Where can I find cold storage in Pune or Baramati?",
+      "How many APMC mandis are in Pune district?"
     ]
   };
 
@@ -529,11 +532,25 @@ export default function VoiceModal({ isOpen, onClose, onNavigateMarket = null, l
 
         {/* Answer Card */}
         {response && (
-          <div className="card" style={{ padding: '16px', textAlign: 'left', borderLeft: '4px solid #16a34a', background: '#f0fdf4', marginTop: '12px', borderRadius: '10px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#15803d', fontWeight: 800, fontSize: '0.82rem' }}>
-                <Volume2 size={16} />
-                <span>AgroMitra Voice Answer:</span>
+          <div 
+            className="card" 
+            style={{ 
+              padding: '16px', 
+              textAlign: 'left', 
+              borderLeft: response.is_out_of_scope ? '4px solid #f59e0b' : '4px solid #16a34a', 
+              background: response.is_out_of_scope ? '#fffbeb' : '#f0fdf4', 
+              marginTop: '12px', 
+              borderRadius: '10px' 
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: response.is_out_of_scope ? '#b45309' : '#15803d', fontWeight: 800, fontSize: '0.82rem' }}>
+                {response.is_out_of_scope ? <ShieldAlert size={16} /> : <Volume2 size={16} />}
+                <span>
+                  {response.is_out_of_scope 
+                    ? (activeLang === 'mr' ? 'ॲग्रोमित्रएक्स सुरक्षा व कार्यकक्षा' : (activeLang === 'hi' ? 'एग्रोमित्रएक्स कार्यक्षेत्र सीमा' : 'AgroMitra Scope Boundary'))
+                    : (activeLang === 'mr' ? 'ॲग्रोमित्र व्हॉईस उत्तर:' : (activeLang === 'hi' ? 'एग्रोमित्र वॉइस उत्तर:' : 'AgroMitra Voice Answer:'))}
+                </span>
               </div>
 
               {/* Audio Replay Button */}
@@ -541,12 +558,12 @@ export default function VoiceModal({ isOpen, onClose, onNavigateMarket = null, l
                 onClick={() => speakAnswer(response.spoken_response)}
                 style={{
                   background: isSpeakingAudio ? '#dcfce7' : '#ffffff',
-                  border: '1px solid #bbf7d0',
+                  border: response.is_out_of_scope ? '1px solid #fde68a' : '1px solid #bbf7d0',
                   borderRadius: '6px',
                   padding: '3px 8px',
                   fontSize: '0.72rem',
                   fontWeight: 700,
-                  color: '#15803d',
+                  color: response.is_out_of_scope ? '#b45309' : '#15803d',
                   cursor: 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -558,12 +575,125 @@ export default function VoiceModal({ isOpen, onClose, onNavigateMarket = null, l
               </button>
             </div>
             
-            <p style={{ fontSize: '0.94rem', lineHeight: '1.55', color: '#14532d', margin: '0 0 12px', fontWeight: 600 }}>
+            <p style={{ fontSize: '0.92rem', lineHeight: '1.55', color: response.is_out_of_scope ? '#92400e' : '#14532d', margin: '0 0 12px', fontWeight: 600 }}>
               {response.spoken_response}
             </p>
 
+            {/* Out-of-Scope Suggested Queries */}
+            {response.is_out_of_scope && response.action_chips && (
+              <div style={{ background: '#ffffff', border: '1px solid #fde68a', borderRadius: '8px', padding: '10px 12px', marginBottom: '12px' }}>
+                <div style={{ fontSize: '0.74rem', fontWeight: 700, color: '#b45309', marginBottom: '6px' }}>
+                  💡 {activeLang === 'mr' ? 'कृपया शेती किंवा ॲग्रोमित्रएक्स संबंधित प्रश्न विचारा:' : (activeLang === 'hi' ? 'कृपया खेती या एग्रोमित्रएक्स से संबंधित प्रश्न पूछें:' : 'Suggested Agricultural Questions:')}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  {response.action_chips.map((chip, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        if (chip.query) {
+                          setQueryText(chip.query);
+                          handleAsk(chip.query);
+                        }
+                      }}
+                      style={{
+                        background: '#fef3c7',
+                        border: 'none',
+                        borderRadius: '6px',
+                        padding: '6px 10px',
+                        textAlign: 'left',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        color: '#78350f',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between'
+                      }}
+                    >
+                      <span>{chip.query || chip.label}</span>
+                      <span style={{ fontSize: '0.7rem', fontWeight: 800 }}>Ask →</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Platform Feature Guide Card Preview */}
+            {response.feature_card && (
+              <div style={{ background: '#ffffff', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#0f172a' }}>
+                    {response.feature_card.title}
+                  </div>
+                  <span className="badge badge-green" style={{ fontSize: '0.7rem' }}>
+                    {response.feature_card.tag || "Platform Feature"}
+                  </span>
+                </div>
+                <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.8rem', color: '#475569', lineHeight: '1.5' }}>
+                  {response.feature_card.points?.map((pt, i) => (
+                    <li key={i} style={{ marginBottom: '3px' }}>{pt}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* AI Price Forecast Card Preview */}
+            {response.forecast_card && (
+              <div style={{ background: '#ffffff', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#0f172a' }}>
+                    {response.forecast_card.crop} AI Price Trajectory
+                  </div>
+                  <span className="badge badge-blue" style={{ fontSize: '0.72rem', background: '#dbeafe', color: '#1d4ed8' }}>
+                    📈 3-Day Forecast
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px', margin: '6px 0' }}>
+                  <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#16a34a' }}>
+                    Target: {response.forecast_card.target_price_3d}
+                  </span>
+                  <span style={{ fontSize: '0.8rem', color: '#15803d', fontWeight: 700 }}>
+                    ({response.forecast_card.expected_gain})
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', background: '#f0fdf4', padding: '6px 10px', borderRadius: '6px', border: '1px solid #bbf7d0' }}>
+                  Recommendation: {response.forecast_card.recommendation}
+                </div>
+              </div>
+            )}
+
+            {/* Warehouse / Cold Storage Card Preview */}
+            {response.warehouse_card && (
+              <div style={{ background: '#ffffff', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
+                  <div>
+                    <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 800, color: '#0f172a' }}>
+                      {response.warehouse_card.name}
+                    </h4>
+                    <div style={{ fontSize: '0.76rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                      <MapPin size={12} color="#16a34a" /> {response.warehouse_card.district} District · Verified Storage
+                    </div>
+                  </div>
+                  <span className="badge badge-green" style={{ fontSize: '0.7rem' }}>
+                    {response.warehouse_card.type === 'COLD_STORAGE' ? '❄️ Cold Storage' : '🌾 Dry Silo'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', paddingTop: '6px', borderTop: '1px solid #f1f5f9', fontSize: '0.78rem' }}>
+                  <span style={{ color: '#16a34a', fontWeight: 800, fontSize: '0.95rem' }}>
+                    ₹{response.warehouse_card.rate_per_quintal_per_month}/quintal/month
+                  </span>
+                  <span style={{ color: '#64748b' }}>
+                    Temp: {response.warehouse_card.temperature || 'Controlled'}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '4px' }}>
+                  Phone: {response.warehouse_card.contact_phone}
+                </div>
+              </div>
+            )}
+
             {/* Interactive Mandi Card Preview */}
-            {response.market_card && (
+            {!response.is_out_of_scope && response.market_card && (
               <div style={{ background: '#ffffff', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '12px', marginBottom: '12px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '6px' }}>
                   <div>
@@ -597,26 +727,28 @@ export default function VoiceModal({ isOpen, onClose, onNavigateMarket = null, l
 
             {/* Navigation Action Buttons */}
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => handleCardClick(response.market_id || 1)}
-                className="btn btn-primary"
-                style={{
-                  padding: '6px 14px',
-                  borderRadius: '6px',
-                  background: '#16a34a',
-                  borderColor: '#16a34a',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
-                <span>
-                  {activeLang === 'mr' ? 'बाजारपेठ माहिती व भाव इतिहास पहा' : (activeLang === 'hi' ? 'मंडी विवरण और भाव इतिहास देखें' : 'View Mandi Details & Trends')}
-                </span>
-                <ChevronRight size={14} />
-              </button>
+              {!response.is_out_of_scope && (
+                <button
+                  onClick={() => handleCardClick(response.market_id || 1)}
+                  className="btn btn-primary"
+                  style={{
+                    padding: '6px 14px',
+                    borderRadius: '6px',
+                    background: '#16a34a',
+                    borderColor: '#16a34a',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px'
+                  }}
+                >
+                  <span>
+                    {activeLang === 'mr' ? 'बाजारपेठ माहिती व भाव इतिहास पहा' : (activeLang === 'hi' ? 'मंडी विवरण और भाव इतिहास देखें' : 'View Mandi Details & Trends')}
+                  </span>
+                  <ChevronRight size={14} />
+                </button>
+              )}
 
               <button
                 onClick={() => {
@@ -626,7 +758,7 @@ export default function VoiceModal({ isOpen, onClose, onNavigateMarket = null, l
                 className="btn btn-secondary"
                 style={{ padding: '6px 12px', fontSize: '0.8rem' }}
               >
-                Ask Another Question
+                {activeLang === 'mr' ? 'दुसरा प्रश्न विचारा' : (activeLang === 'hi' ? 'दूसरा प्रश्न पूछें' : 'Ask Another Question')}
               </button>
             </div>
           </div>

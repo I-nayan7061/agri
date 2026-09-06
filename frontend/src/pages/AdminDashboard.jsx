@@ -7,7 +7,7 @@ import {
 import { api } from '../services/api';
 import { translations } from '../translations';
 
-export default function AdminDashboard({ user, language = 'en', t: propT }) {
+export default function AdminDashboard({ user, onRequireAuth = null, language = 'en', t: propT }) {
   const [metrics, setMetrics] = useState(null);
   const [kycPending, setKycPending] = useState([]);
   const [disputes, setDisputes] = useState([]);
@@ -42,6 +42,10 @@ export default function AdminDashboard({ user, language = 'en', t: propT }) {
   };
 
   const handleVerifyUser = async (userId) => {
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Administrator login required to verify KYC.");
+      return;
+    }
     setLoadingAction(true);
     try {
       await api.verifyKyc(userId);
@@ -56,6 +60,10 @@ export default function AdminDashboard({ user, language = 'en', t: propT }) {
 
   const handleUpdatePrice = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Administrator login required to modify mandi prices.");
+      return;
+    }
     setLoadingAction(true);
     try {
       await api.updateMandiPrice({

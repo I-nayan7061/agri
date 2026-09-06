@@ -3,7 +3,7 @@ import { Truck, MapPin, Package, CheckCircle, Navigation, ShieldCheck, DollarSig
 import { api } from '../services/api';
 import { translations } from '../translations';
 
-export default function TransporterDashboard({ user, language = 'en', t: propT }) {
+export default function TransporterDashboard({ user, onRequireAuth = null, language = 'en', t: propT }) {
   const [activeTab, setActiveTab] = useState('loads'); // 'loads', 'trips', 'fleet'
   const [availableLoads, setAvailableLoads] = useState([]);
   const [myTrips, setMyTrips] = useState([]);
@@ -37,6 +37,10 @@ export default function TransporterDashboard({ user, language = 'en', t: propT }
   };
 
   const handleClaimLoad = async (orderId) => {
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register as a Transporter to accept freight loads.");
+      return;
+    }
     try {
       await api.acceptLoad(orderId, user?.id || 4);
       alert(t?.transporter?.tripClaimedAlert || "Trip accepted! You are assigned to transport this shipment.");
@@ -48,6 +52,10 @@ export default function TransporterDashboard({ user, language = 'en', t: propT }
   };
 
   const handleToggleAvailability = async (vehicleId) => {
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register to manage fleet availability.");
+      return;
+    }
     try {
       await api.toggleVehicleAvailability(vehicleId);
       loadData();
@@ -58,6 +66,11 @@ export default function TransporterDashboard({ user, language = 'en', t: propT }
 
   const handleAddVehicle = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register as a Transporter to register vehicles.");
+      setShowVehicleModal(false);
+      return;
+    }
     if (!newVehicleNumber) {
       alert("Please enter vehicle registration number (e.g., MH-12-DE-1234)");
       return;
@@ -79,6 +92,10 @@ export default function TransporterDashboard({ user, language = 'en', t: propT }
   };
 
   const handleUpdateStatus = async (orderId, newStatus) => {
+    if (!user) {
+      if (onRequireAuth) onRequireAuth("Sign in or register to update trip delivery milestones.");
+      return;
+    }
     if (newStatus === 'DELIVERED') {
       const enteredOtp = window.prompt("Enter 4-Digit Recipient Delivery OTP to confirm handover and release escrow funds:");
       if (!enteredOtp) {

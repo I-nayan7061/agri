@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from typing import Optional, List, Dict, Any
 from database import get_db
+from auth_guard import get_current_user_required
 import models
 import ai_engine
 import math
@@ -618,3 +619,26 @@ def get_demand_forecast(crop: str = "Tomato"):
     c_rec = resolve_commodity(crop)
     resolved = c_rec["name"] if c_rec else crop
     return ai_engine.predict_demand_trend(resolved)
+
+
+@router.post("/observe")
+@router.post("/observations")
+def submit_observation(
+    req: ObservePriceRequest,
+    current_user: models.User = Depends(get_current_user_required),
+    db: Session = Depends(get_db)
+):
+    """
+    Layer 2 Ground-Truth Auction Price Submission.
+    Strictly requires authenticated user session. Unauthenticated guests cannot submit.
+    """
+    res = submit_farmer_observation(
+        db=db,
+        market_id=req.market_id,
+        crop_name=req.crop_name,
+        reported_price=req.reported_price,
+        unit=req.unit,
+        variety=req.variety or "Standard",
+        user_id=current_user.id
+    )
+    return res

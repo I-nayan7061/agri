@@ -2,9 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { X, ShieldCheck, Phone, User, MapPin, CheckCircle, ArrowRight, Zap } from 'lucide-react';
 import { api } from '../services/api';
 
-export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLoginSuccess, language, t }) {
+export default function AuthModal({ 
+  isOpen, 
+  onClose, 
+  initialMode = 'login', 
+  initialRole = 'farmer',
+  promptReason = '',
+  onLoginSuccess, 
+  language, 
+  t 
+}) {
   const [mode, setMode] = useState(initialMode); // 'login' | 'register'
-  const [role, setRole] = useState('farmer'); // 'farmer', 'buyer', 'transporter', 'admin'
+  const [role, setRole] = useState(initialRole || 'farmer'); // 'farmer', 'buyer', 'transporter', 'admin'
   const [phone, setPhone] = useState('9876543210');
   const [name, setName] = useState('Ramesh Patil');
   const [village, setVillage] = useState('Baramati, Pune');
@@ -19,9 +28,9 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
       setOtpStep(false);
       setOtpCode('123456');
       setErrorMsg('');
-      handleRoleChange('farmer');
+      handleRoleChange(initialRole || 'farmer');
     }
-  }, [isOpen, initialMode]);
+  }, [isOpen, initialMode, initialRole]);
 
   if (!isOpen) return null;
 
@@ -175,6 +184,28 @@ export default function AuthModal({ isOpen, onClose, initialMode = 'login', onLo
             <X size={20} />
           </button>
         </div>
+        
+        {/* Access Control Intercept Reason Banner */}
+        {promptReason && (
+          <div style={{
+            padding: '10px 14px',
+            background: '#fef3c7',
+            color: '#92400e',
+            borderRadius: '10px',
+            fontSize: '0.82rem',
+            fontWeight: 600,
+            marginBottom: '16px',
+            border: '1px solid #fde68a',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            textAlign: 'left',
+            lineHeight: 1.45
+          }}>
+            <ShieldCheck size={18} color="#b45309" style={{ flexShrink: 0 }} />
+            <span>{promptReason}</span>
+          </div>
+        )}
 
         {/* Role Selector Tabs */}
         <div style={{ marginBottom: '16px' }}>

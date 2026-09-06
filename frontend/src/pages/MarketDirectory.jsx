@@ -7,7 +7,14 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 
-export default function MarketDirectory({ language = 'en', t, onSelectMarketForDeal = null, initialMarketId = null }) {
+export default function MarketDirectory({ 
+  user = null, 
+  onRequireAuth = null, 
+  language = 'en', 
+  t, 
+  onSelectMarketForDeal = null, 
+  initialMarketId = null 
+}) {
   const dt = t?.directory || {};
   const [districts, setDistricts] = useState([]);
   const [commoditiesMaster, setCommoditiesMaster] = useState([]);
@@ -144,6 +151,13 @@ export default function MarketDirectory({ language = 'en', t, onSelectMarketForD
   // Submit Ground Observation
   const handleObserveSubmit = async (e) => {
     e.preventDefault();
+    if (!user) {
+      if (onRequireAuth) {
+        onRequireAuth("Sign in or register to submit live mandi auction observations.");
+      }
+      setIsObserveModalOpen(false);
+      return;
+    }
     if (!observePrice || Number(observePrice) <= 0) {
       setObserveStatusMsg({ type: 'error', text: 'Please enter a valid positive auction rate.' });
       return;
@@ -488,6 +502,10 @@ export default function MarketDirectory({ language = 'en', t, onSelectMarketForD
                   <span>No farmer observation yet today.</span>
                   <button 
                     onClick={() => {
+                      if (!user && onRequireAuth) {
+                        onRequireAuth("Sign in or register to submit live mandi auction observations.");
+                        return;
+                      }
                       setObserveMarketId(activeMarketId);
                       setObserveCrop(selectedCommodity);
                       setIsObserveModalOpen(true);
@@ -760,6 +778,10 @@ export default function MarketDirectory({ language = 'en', t, onSelectMarketForD
           {/* Report Live Mandi Rate Trigger */}
           <button
             onClick={() => {
+              if (!user && onRequireAuth) {
+                onRequireAuth("Sign in or register to submit live mandi auction observations.");
+                return;
+              }
               setObserveMarketId(1);
               setObserveCrop('Tomato');
               setIsObserveModalOpen(true);

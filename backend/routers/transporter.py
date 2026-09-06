@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional, List
 from database import get_db
+from auth_guard import get_current_user_required
 import models
 
 router = APIRouter(prefix="/api/transporter", tags=["transporter"])
@@ -42,7 +43,7 @@ def get_available_loads(db: Session = Depends(get_db)):
     return loads
 
 @router.post("/accept-load")
-def accept_load(req: AcceptTripRequest, db: Session = Depends(get_db)):
+def accept_load(req: AcceptTripRequest, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     """
     T3. Transport Assignment
     Transporter claims load from the available pool.
@@ -92,7 +93,7 @@ def get_my_trips(transporter_id: int = 4, db: Session = Depends(get_db)):
     return enriched
 
 @router.post("/update-status")
-def update_status(req: UpdateTripStatusRequest, db: Session = Depends(get_db)):
+def update_status(req: UpdateTripStatusRequest, current_user: models.User = Depends(get_current_user_required), db: Session = Depends(get_db)):
     """
     T4. Delivery Tracking Status Progression
     """
