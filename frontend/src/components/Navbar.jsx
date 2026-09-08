@@ -138,27 +138,8 @@ export default function Navbar({
           {user ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#166534', background: '#dcfce7', padding: '4px 8px', borderRadius: '6px', whiteSpace: 'nowrap' }}>
-                {user.name ? user.name.split(' ')[0] : 'User'}
+                {user.name ? user.name.split(' ')[0] : 'User'} ({t?.roles?.[user.role] || user.role})
               </span>
-              <select
-                value={user.role}
-                onChange={(e) => onSwitchRole(e.target.value)}
-                style={{
-                  background: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  borderRadius: '8px',
-                  padding: '5px 8px',
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  color: '#0f172a',
-                  cursor: 'pointer'
-                }}
-              >
-                <option value="farmer">{t?.roles?.farmer || '👨‍🌾 Farmer'}</option>
-                <option value="buyer">{t?.roles?.buyer || '🏭 Buyer'}</option>
-                <option value="transporter">{t?.roles?.transporter || '🚚 Transport'}</option>
-                <option value="admin">{t?.roles?.admin || '👨‍💼 Admin'}</option>
-              </select>
 
               <button 
                 onClick={onLogout}

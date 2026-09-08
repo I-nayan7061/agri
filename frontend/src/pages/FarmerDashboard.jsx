@@ -3,12 +3,24 @@ import {
   CloudSun, TrendingUp, Sparkles, Plus, CheckCircle, ShieldCheck, 
   Truck, ArrowRight, Camera, DollarSign, MapPin, MessageSquare, 
   Layers, Package, ChevronRight, Phone, Building2, Calendar, Lock,
-  Warehouse as WarehouseIcon, FileText
+  Warehouse as WarehouseIcon, FileText, Home, Sprout, Store, Users, CreditCard
 } from 'lucide-react';
 import { api } from '../services/api';
 import MarketDirectory from './MarketDirectory';
+import DashboardLayout from '../components/DashboardLayout';
 
-export default function FarmerDashboard({ user, onRequireAuth = null, language = 'en', t }) {
+export default function FarmerDashboard({ 
+  user, 
+  onRequireAuth = null, 
+  language = 'en', 
+  t,
+  onLanguageChange,
+  onLogout,
+  onSwitchRole,
+  onOpenVoice,
+  onNavigateMarkets,
+  onUpdateUser
+}) {
   const [activeTab, setActiveTab] = useState('overview'); 
   // 'overview', 'crops', 'prices', 'markets', 'buyers', 'negotiations', 'orders', 'logistics', 'storage', 'payments'
   
@@ -257,69 +269,62 @@ export default function FarmerDashboard({ user, onRequireAuth = null, language =
     loadData();
   };
 
+  const tabs = [
+    { key: 'overview', label: t?.farmer?.tabs?.overview ? t.farmer.tabs.overview.replace(/^[^\w\s]*\s*/, '') : 'Overview', icon: Home },
+    { key: 'crops', label: t?.farmer?.tabs?.crops ? t.farmer.tabs.crops.replace(/^[^\w\s]*\s*/, '') : 'My Crops', icon: Sprout, badge: crops.length },
+    { key: 'prices', label: t?.farmer?.tabs?.prices ? t.farmer.tabs.prices.replace(/^[^\w\s]*\s*/, '') : 'Market Prices', icon: TrendingUp },
+    { key: 'markets', label: t?.farmer?.tabs?.markets ? t.farmer.tabs.markets.replace(/^[^\w\s]*\s*/, '') : 'Maharashtra Markets', icon: Store },
+    { key: 'buyers', label: t?.farmer?.tabs?.buyers ? t.farmer.tabs.buyers.replace(/^[^\w\s]*\s*/, '') : 'Buyers', icon: Users, badge: matchedBuyers.length },
+    { key: 'negotiations', label: t?.farmer?.tabs?.negotiations ? t.farmer.tabs.negotiations.replace(/^[^\w\s]*\s*/, '') : 'Negotiations', icon: MessageSquare, badge: offers.length },
+    { key: 'orders', label: t?.farmer?.tabs?.orders ? t.farmer.tabs.orders.replace(/^[^\w\s]*\s*/, '') : 'Orders', icon: Package, badge: orders.length },
+    { key: 'logistics', label: t?.farmer?.tabs?.logistics ? t.farmer.tabs.logistics.replace(/^[^\w\s]*\s*/, '') : 'Logistics', icon: Truck },
+    { key: 'storage', label: t?.farmer?.tabs?.storage ? t.farmer.tabs.storage.replace(/^[^\w\s]*\s*/, '') : 'Storage', icon: WarehouseIcon, badge: storageBookings.length },
+    { key: 'payments', label: t?.farmer?.tabs?.payments ? t.farmer.tabs.payments.replace(/^[^\w\s]*\s*/, '') : 'Payments', icon: CreditCard }
+  ];
+
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: '22px' }}>
-      
-      {/* Top Header Card */}
-      <div className="card" style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', background: '#ffffff' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h1 style={{ fontSize: '1.4rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
-              {t?.farmer?.greeting || "Namaste"}, {user?.name || "Ramesh Patil"}
-            </h1>
-            <span className="badge badge-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem' }}>
-              <ShieldCheck size={14} /> {t?.farmer?.verifiedFarmer || "Verified Farmer"}
-            </span>
+    <DashboardLayout
+      user={user}
+      role="farmer"
+      tabs={tabs}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      language={language}
+      onLanguageChange={onLanguageChange}
+      onLogout={onLogout}
+      onSwitchRole={onSwitchRole}
+      onOpenVoice={onOpenVoice}
+      onNavigateMarkets={onNavigateMarkets}
+      onUpdateUser={onUpdateUser}
+      t={t}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        
+        {/* Top Header Card */}
+        <div className="card" style={{ padding: '16px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px', background: '#ffffff' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                {t?.farmer?.greeting || "Namaste"}, {user?.name || "Ramesh Patil"}
+              </h1>
+              <span className="badge badge-green" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '0.74rem' }}>
+                <ShieldCheck size={14} /> {t?.farmer?.verifiedFarmer || "Verified Farmer"}
+              </span>
+            </div>
+            <div style={{ fontSize: '0.84rem', color: '#64748b', marginTop: '4px' }}>
+              📍 {user?.village_or_city || "Baramati"}, {user?.district || "Pune"} • Preferred: {language.toUpperCase()}
+            </div>
           </div>
-          <div style={{ fontSize: '0.84rem', color: '#64748b', marginTop: '4px' }}>
-            📍 {user?.village_or_city || "Baramati"}, {user?.district || "Pune"} • Preferred: {language.toUpperCase()}
-          </div>
-        </div>
 
-        <button 
-          onClick={() => setShowAddModal(true)}
-          className="btn btn-primary"
-          style={{ padding: '10px 18px', fontSize: '0.88rem', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-        >
-          <Plus size={16} />
-          <span>{t?.farmer?.addCropBtn || "+ List Crop for Sale"}</span>
-        </button>
-      </div>
-
-      {/* Navigation Tabs Bar */}
-      <div style={{ display: 'flex', background: '#ffffff', padding: '6px', borderRadius: '12px', border: '1px solid #e2e8f0', gap: '6px', overflowX: 'auto' }}>
-        {[
-          { key: 'overview', label: t?.farmer?.tabs?.overview || '🏠 Overview' },
-          { key: 'crops', label: `${t?.farmer?.tabs?.crops || '🌾 My Crops'} (${crops.length})` },
-          { key: 'prices', label: t?.farmer?.tabs?.prices || '💰 Market Prices' },
-          { key: 'markets', label: t?.farmer?.tabs?.markets || '🏪 Maharashtra Markets' },
-          { key: 'buyers', label: `${t?.farmer?.tabs?.buyers || '🤝 Buyers'} (${matchedBuyers.length})` },
-          { key: 'negotiations', label: `${t?.farmer?.tabs?.negotiations || '💬 Negotiations'} (${offers.length})` },
-          { key: 'orders', label: `${t?.farmer?.tabs?.orders || '📦 Orders'} (${orders.length})` },
-          { key: 'logistics', label: t?.farmer?.tabs?.logistics || '🚚 Logistics' },
-          { key: 'storage', label: `${t?.farmer?.tabs?.storage || '🏬 Storage'} (${storageBookings.length})` },
-          { key: 'payments', label: t?.farmer?.tabs?.payments || '💳 Payments' }
-        ].map((tabItem) => (
-          <button
-            key={tabItem.key}
-            onClick={() => setActiveTab(tabItem.key)}
-            style={{
-              background: activeTab === tabItem.key ? '#16a34a' : 'transparent',
-              color: activeTab === tabItem.key ? '#ffffff' : '#64748b',
-              border: 'none',
-              padding: '9px 15px',
-              borderRadius: '8px',
-              fontSize: '0.84rem',
-              fontWeight: activeTab === tabItem.key ? 700 : 600,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s'
-            }}
+          <button 
+            onClick={() => setShowAddModal(true)}
+            className="btn btn-primary"
+            style={{ padding: '9px 16px', fontSize: '0.86rem', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
           >
-            {tabItem.label}
+            <Plus size={16} />
+            <span>{t?.farmer?.addCropBtn || "+ List Crop for Sale"}</span>
           </button>
-        ))}
-      </div>
+        </div>
 
       {/* ========================================================================= */}
       {/* 1. TAB: OVERVIEW */}
@@ -1247,7 +1252,7 @@ export default function FarmerDashboard({ user, onRequireAuth = null, language =
           </div>
         </div>
       )}
-
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

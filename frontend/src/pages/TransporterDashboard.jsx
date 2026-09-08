@@ -2,8 +2,20 @@ import React, { useState, useEffect } from 'react';
 import { Truck, MapPin, Package, CheckCircle, Navigation, ShieldCheck, DollarSign, Plus, ToggleLeft, ToggleRight, Phone, AlertCircle } from 'lucide-react';
 import { api } from '../services/api';
 import { translations } from '../translations';
+import DashboardLayout from '../components/DashboardLayout';
 
-export default function TransporterDashboard({ user, onRequireAuth = null, language = 'en', t: propT }) {
+export default function TransporterDashboard({ 
+  user, 
+  onRequireAuth = null, 
+  language = 'en', 
+  t: propT,
+  onLanguageChange,
+  onLogout,
+  onSwitchRole,
+  onOpenVoice,
+  onNavigateMarkets,
+  onUpdateUser
+}) {
   const [activeTab, setActiveTab] = useState('loads'); // 'loads', 'trips', 'fleet'
   const [availableLoads, setAvailableLoads] = useState([]);
   const [myTrips, setMyTrips] = useState([]);
@@ -121,86 +133,58 @@ export default function TransporterDashboard({ user, onRequireAuth = null, langu
     }
   };
 
+  const tabs = [
+    { key: 'loads', label: t?.transporter?.availableLoads ? t.transporter.availableLoads.replace(/^[^\w\s]*\s*/, '') : "Available Loads Pool", icon: Package, badge: availableLoads.length },
+    { key: 'trips', label: t?.transporter?.myTrips ? t.transporter.myTrips.replace(/^[^\w\s]*\s*/, '') : "Active Shipments", icon: Truck, badge: myTrips.length },
+    { key: 'fleet', label: "Fleet & Vehicles", icon: Truck, badge: vehicles.length }
+  ];
+
   return (
-    <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      
-      {/* 1. Transporter Profile & Vehicle Specs */}
-      <div className="card" style={{ padding: '20px 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <h1 style={{ fontSize: '1.35rem', fontWeight: 800, margin: 0 }}>
-              {user?.name || 'Sanjay Shinde (Shinde Roadlines)'}
-            </h1>
-            <span className="badge badge-green"><ShieldCheck size={14} /> {t?.transporter?.verifiedCarrier || "Commercial Carrier Verified"}</span>
+    <DashboardLayout
+      user={user}
+      role="transporter"
+      tabs={tabs}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      language={language}
+      onLanguageChange={onLanguageChange}
+      onLogout={onLogout}
+      onSwitchRole={onSwitchRole}
+      onOpenVoice={onOpenVoice}
+      onNavigateMarkets={onNavigateMarkets}
+      onUpdateUser={onUpdateUser}
+      t={t}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        
+        {/* 1. Transporter Profile & Vehicle Specs */}
+        <div className="card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0 }}>
+                {user?.name || 'Sanjay Shinde (Shinde Roadlines)'}
+              </h1>
+              <span className="badge badge-green"><ShieldCheck size={14} /> {t?.transporter?.verifiedCarrier || "Commercial Carrier Verified"}</span>
+            </div>
+            <div style={{ color: '#64748b', fontSize: '0.82rem', marginTop: '4px' }}>
+              {t?.transporter?.vehicleSpecs || "Mini Truck 1.5 Ton • GPS Connected"} • {user?.village_or_city || 'Hadapsar, Pune'} • Service Radius: 300 KM
+            </div>
           </div>
-          <div style={{ color: '#64748b', fontSize: '0.85rem', marginTop: '4px' }}>
-            {t?.transporter?.vehicleSpecs || "Mini Truck 1.5 Ton • GPS Connected"} • {user?.village_or_city || 'Hadapsar, Pune'} • Service Radius: 300 KM
+
+          <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '8px 14px', borderRadius: '10px', textAlign: 'center' }}>
+              <div style={{ fontSize: '0.72rem', color: '#166534', fontWeight: 700 }}>{t?.transporter?.totalEarnings || "Total Freight Earnings"}</div>
+              <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#15803d' }}>₹48,600</div>
+            </div>
+            <button 
+              className="btn btn-primary"
+              onClick={() => setShowVehicleModal(true)}
+              style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+            >
+              <Plus size={15} /> Add Vehicle
+            </button>
           </div>
         </div>
-
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '10px 18px', borderRadius: '10px', textAlign: 'center' }}>
-            <div style={{ fontSize: '0.75rem', color: '#166534', fontWeight: 700 }}>{t?.transporter?.totalEarnings || "Total Freight Earnings"}</div>
-            <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#15803d' }}>₹48,600</div>
-          </div>
-          <button 
-            className="btn btn-primary"
-            onClick={() => setShowVehicleModal(true)}
-            style={{ padding: '9px 16px', fontSize: '0.85rem' }}
-          >
-            <Plus size={16} /> Add Vehicle
-          </button>
-        </div>
-      </div>
-
-      {/* Navigation Sub-Tabs */}
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #e2e8f0', paddingBottom: '10px' }}>
-        <button
-          onClick={() => setActiveTab('loads')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '20px',
-            fontWeight: 700,
-            fontSize: '0.88rem',
-            border: 'none',
-            cursor: 'pointer',
-            background: activeTab === 'loads' ? '#16a34a' : '#f1f5f9',
-            color: activeTab === 'loads' ? '#fff' : '#475569'
-          }}
-        >
-          📦 {t?.transporter?.availableLoads || "Available Loads Pool"} ({availableLoads.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('trips')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '20px',
-            fontWeight: 700,
-            fontSize: '0.88rem',
-            border: 'none',
-            cursor: 'pointer',
-            background: activeTab === 'trips' ? '#16a34a' : '#f1f5f9',
-            color: activeTab === 'trips' ? '#fff' : '#475569'
-          }}
-        >
-          🚚 {t?.transporter?.myTrips || "Active Shipments"} ({myTrips.length})
-        </button>
-        <button
-          onClick={() => setActiveTab('fleet')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '20px',
-            fontWeight: 700,
-            fontSize: '0.88rem',
-            border: 'none',
-            cursor: 'pointer',
-            background: activeTab === 'fleet' ? '#16a34a' : '#f1f5f9',
-            color: activeTab === 'fleet' ? '#fff' : '#475569'
-          }}
-        >
-          🚛 Fleet & Vehicles ({vehicles.length})
-        </button>
-      </div>
 
       {/* TAB 1: Available Freight Load Pool */}
       {activeTab === 'loads' && (
@@ -479,7 +463,7 @@ export default function TransporterDashboard({ user, onRequireAuth = null, langu
           </div>
         </div>
       )}
-
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }

@@ -84,6 +84,11 @@ export default function App() {
     setCurrentView('home');
   };
 
+  const handleUpdateUser = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem('agromitra_user', JSON.stringify(updatedUser));
+  };
+
   const handleSwitchRole = (newRole) => {
     if (!user) return;
     let newName = user.name;
@@ -123,28 +128,30 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f8fafc' }}>
       
-      {/* Top Navbar */}
-      <Navbar
-        user={user}
-        onOpenAuth={handleOpenAuth}
-        onLogout={handleLogout}
-        language={language}
-        onLanguageChange={handleLanguageChange}
-        onOpenVoice={() => setVoiceModalOpen(true)}
-        onNavigateHome={() => {
-          if (user) {
-            setCurrentView('dashboard');
-          } else {
-            setCurrentView('home');
-          }
-        }}
-        onNavigateMarkets={() => {
-          setTargetMarketId(null);
-          setCurrentView('directory');
-        }}
-        onSwitchRole={handleSwitchRole}
-        t={t}
-      />
+      {/* Top Navbar (for Guest / Landing Page and Standalone Directory) */}
+      {(!user || currentView !== 'dashboard') && (
+        <Navbar
+          user={user}
+          onOpenAuth={handleOpenAuth}
+          onLogout={handleLogout}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onOpenVoice={() => setVoiceModalOpen(true)}
+          onNavigateHome={() => {
+            if (user) {
+              setCurrentView('dashboard');
+            } else {
+              setCurrentView('home');
+            }
+          }}
+          onNavigateMarkets={() => {
+            setTargetMarketId(null);
+            setCurrentView('directory');
+          }}
+          onSwitchRole={handleSwitchRole}
+          t={t}
+        />
+      )}
 
       {/* Main Content Area */}
       <main style={{ flex: 1 }}>
@@ -182,6 +189,15 @@ export default function App() {
                 user={user} 
                 onRequireAuth={handleRequireAuth}
                 language={language} 
+                onLanguageChange={handleLanguageChange}
+                onLogout={handleLogout}
+                onSwitchRole={handleSwitchRole}
+                onOpenVoice={() => setVoiceModalOpen(true)}
+                onNavigateMarkets={() => {
+                  setTargetMarketId(null);
+                  setCurrentView('directory');
+                }}
+                onUpdateUser={handleUpdateUser}
                 t={t} 
               />
             )}
@@ -190,6 +206,15 @@ export default function App() {
                 user={user} 
                 onRequireAuth={handleRequireAuth}
                 language={language} 
+                onLanguageChange={handleLanguageChange}
+                onLogout={handleLogout}
+                onSwitchRole={handleSwitchRole}
+                onOpenVoice={() => setVoiceModalOpen(true)}
+                onNavigateMarkets={() => {
+                  setTargetMarketId(null);
+                  setCurrentView('directory');
+                }}
+                onUpdateUser={handleUpdateUser}
                 t={t} 
               />
             )}
@@ -198,6 +223,15 @@ export default function App() {
                 user={user} 
                 onRequireAuth={handleRequireAuth}
                 language={language} 
+                onLanguageChange={handleLanguageChange}
+                onLogout={handleLogout}
+                onSwitchRole={handleSwitchRole}
+                onOpenVoice={() => setVoiceModalOpen(true)}
+                onNavigateMarkets={() => {
+                  setTargetMarketId(null);
+                  setCurrentView('directory');
+                }}
+                onUpdateUser={handleUpdateUser}
                 t={t} 
               />
             )}
@@ -213,24 +247,26 @@ export default function App() {
         )}
       </main>
 
-      {/* Footer */}
-      <footer style={{ background: '#ffffff', borderTop: '1px solid #e2e8f0', padding: '24px 20px', textAlign: 'center', color: '#64748b', fontSize: '0.82rem' }}>
-        <div style={{ maxWidth: '1360px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <img 
-              src="/agromitrax-emblem.png" 
-              alt="AgroMitraX" 
-              style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} 
-            />
-            <span style={{ fontWeight: 800, color: '#0f172a' }}>
-              Agro<span style={{ color: '#ea580c' }}>Mitra</span><span style={{ color: '#1d4ed8' }}>X</span> © 2026 — Smart India Hackathon (SIH) Agriculture Innovation
-            </span>
+      {/* Footer (for Guest / Landing Page and Standalone Directory) */}
+      {(!user || currentView !== 'dashboard') && (
+        <footer style={{ background: '#ffffff', borderTop: '1px solid #e2e8f0', padding: '24px 20px', textAlign: 'center', color: '#64748b', fontSize: '0.82rem' }}>
+          <div style={{ maxWidth: '1360px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <img 
+                src="/agromitrax-emblem.png" 
+                alt="AgroMitraX" 
+                style={{ width: '28px', height: '28px', borderRadius: '50%', objectFit: 'cover' }} 
+              />
+              <span style={{ fontWeight: 800, color: '#0f172a' }}>
+                Agro<span style={{ color: '#ea580c' }}>Mitra</span><span style={{ color: '#1d4ed8' }}>X</span> © 2026 — Smart India Hackathon (SIH) Agriculture Innovation
+              </span>
+            </div>
+            <div style={{ fontWeight: 600, color: '#475569' }}>
+              Connect • Trade • Grow — {t.tagline}
+            </div>
           </div>
-          <div style={{ fontWeight: 600, color: '#475569' }}>
-            Connect • Trade • Grow — {t.tagline}
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
 
       {/* Auth Modal (Login / Register) */}
       <AuthModal

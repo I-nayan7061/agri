@@ -3,13 +3,26 @@ import {
   Building2, Plus, ShieldCheck, Send, CheckCircle, 
   MapPin, Scale, DollarSign, Truck, AlertCircle, FileText,
   MessageSquare, Clock, History, Search, Store, Calendar, 
-  Layers, ChevronRight, Warehouse as WarehouseIcon
+  Layers, ChevronRight, Warehouse as WarehouseIcon,
+  Home, ShoppingBag, Users, CreditCard, Snowflake
 } from 'lucide-react';
 import { api } from '../services/api';
 import { translations } from '../translations';
 import MarketDirectory from './MarketDirectory';
+import DashboardLayout from '../components/DashboardLayout';
 
-export default function BuyerDashboard({ user, onRequireAuth = null, language = 'en', t: propT }) {
+export default function BuyerDashboard({ 
+  user, 
+  onRequireAuth = null, 
+  language = 'en', 
+  t: propT,
+  onLanguageChange,
+  onLogout,
+  onSwitchRole,
+  onOpenVoice,
+  onNavigateMarkets,
+  onUpdateUser
+}) {
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'requirements' | 'markets' | 'farmers' | 'offers' | 'orders' | 'storage'
   const [requirements, setRequirements] = useState([]);
   const [matchedFarmers, setMatchedFarmers] = useState([]);
@@ -174,85 +187,54 @@ export default function BuyerDashboard({ user, onRequireAuth = null, language = 
   };
 
   const tabs = [
-    { id: 'overview', label: language === 'mr' ? 'अवलोकन' : (language === 'hi' ? 'अवलोकन' : 'Overview'), icon: '📊' },
-    { id: 'marketplace', label: t?.buyer?.tabs?.marketplace || '🛒 Marketplace', icon: '🛒', badge: availableMarketplaceCrops.length },
-    { id: 'requirements', label: t?.buyer?.activeRequirements || 'Requirements', icon: '📋', badge: requirements.length },
-    { id: 'markets', label: t?.nav?.marketDirectory || 'APMC Markets', icon: '🏛️' },
-    { id: 'farmers', label: t?.buyer?.matchedFarmers || 'Smart Matches', icon: '👨‍🌾', badge: matchedFarmers.length },
-    { id: 'offers', label: t?.buyer?.offersAndCounters || 'Negotiations', icon: '💬', badge: offers.length },
-    { id: 'orders', label: language === 'mr' ? 'ऑर्डर आणि वाहतूक' : (language === 'hi' ? 'ऑर्डर व ढुलाई' : 'Orders & Logistics'), icon: '🚚', badge: orders.length },
-    { id: 'storage', label: language === 'mr' ? 'शीतगृह' : (language === 'hi' ? 'कोल्ड स्टोरेज' : 'Cold Storage'), icon: '❄️' },
-    { id: 'settlement', label: language === 'mr' ? 'बिल व पावत्या' : (language === 'hi' ? 'बिल एवं रसीदें' : 'Settlement & Invoices'), icon: '💳' },
+    { key: 'overview', label: language === 'mr' ? 'अवलोकन' : (language === 'hi' ? 'अवलोकन' : 'Overview'), icon: Home },
+    { key: 'marketplace', label: t?.buyer?.tabs?.marketplace ? t.buyer.tabs.marketplace.replace(/^[^\w\s]*\s*/, '') : 'Marketplace', icon: ShoppingBag, badge: availableMarketplaceCrops.length },
+    { key: 'requirements', label: t?.buyer?.activeRequirements || 'Requirements', icon: FileText, badge: requirements.length },
+    { key: 'markets', label: t?.nav?.marketDirectory || 'APMC Markets', icon: Store },
+    { key: 'farmers', label: t?.buyer?.matchedFarmers || 'Smart Matches', icon: Users, badge: matchedFarmers.length },
+    { key: 'offers', label: t?.buyer?.offersAndCounters || 'Negotiations', icon: MessageSquare, badge: offers.length },
+    { key: 'orders', label: language === 'mr' ? 'ऑर्डर आणि वाहतूक' : (language === 'hi' ? 'ऑर्डर व ढुलाई' : 'Orders & Logistics'), icon: Truck, badge: orders.length },
+    { key: 'storage', label: language === 'mr' ? 'शीतगृह' : (language === 'hi' ? 'कोल्ड स्टोरेज' : 'Cold Storage'), icon: Snowflake },
+    { key: 'settlement', label: language === 'mr' ? 'बिल व पावत्या' : (language === 'hi' ? 'बिल एवं रसीदें' : 'Settlement & Invoices'), icon: CreditCard },
   ];
 
   return (
-    <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-      
-      {/* 1. Header & Sourcing Profile */}
-      <div className="card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
-              {user?.name || 'ABC Foods & Retails (Vikram Mehta)'}
-            </h1>
-            <span className="badge badge-green"><ShieldCheck size={13} /> {t?.buyer?.verifiedEnterprise || "GST Verified Enterprise"}</span>
+    <DashboardLayout
+      user={user}
+      role="buyer"
+      tabs={tabs}
+      activeTab={activeTab}
+      onSelectTab={setActiveTab}
+      language={language}
+      onLanguageChange={onLanguageChange}
+      onLogout={onLogout}
+      onSwitchRole={onSwitchRole}
+      onOpenVoice={onOpenVoice}
+      onNavigateMarkets={onNavigateMarkets}
+      onUpdateUser={onUpdateUser}
+      t={t}
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        
+        {/* 1. Header & Sourcing Profile */}
+        <div className="card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <h1 style={{ fontSize: '1.25rem', fontWeight: 800, margin: 0, color: '#0f172a' }}>
+                {user?.name || 'ABC Foods & Retails (Vikram Mehta)'}
+              </h1>
+              <span className="badge badge-green"><ShieldCheck size={13} /> {t?.buyer?.verifiedEnterprise || "GST Verified Enterprise"}</span>
+            </div>
+            <div style={{ color: '#64748b', fontSize: '0.82rem', marginTop: '3px' }}>
+              {t?.buyer?.title || "Central Procurement Portal"} • {user?.village_or_city || 'Vashi APMC, Navi Mumbai'} • Escrow Clearance Rating: 99.4%
+            </div>
           </div>
-          <div style={{ color: '#64748b', fontSize: '0.82rem', marginTop: '3px' }}>
-            {t?.buyer?.title || "Central Procurement Portal"} • {user?.village_or_city || 'Vashi APMC, Navi Mumbai'} • Escrow Clearance Rating: 99.4%
-          </div>
-        </div>
 
-        <button className="btn btn-primary" onClick={() => setShowPostModal(true)} style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
-          <Plus size={16} />
-          <span>{t?.buyer?.postRequirement || "+ Post Purchase Requirement"}</span>
-        </button>
-      </div>
-
-      {/* 2. Compact Tab Navigation Bar */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '6px', 
-        overflowX: 'auto', 
-        paddingBottom: '4px',
-        borderBottom: '1px solid #e2e8f0'
-      }}>
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 14px',
-              borderRadius: '8px',
-              fontSize: '0.84rem',
-              fontWeight: activeTab === tab.id ? 700 : 500,
-              background: activeTab === tab.id ? '#16a34a' : '#ffffff',
-              color: activeTab === tab.id ? '#ffffff' : '#475569',
-              border: activeTab === tab.id ? '1px solid #16a34a' : '1px solid #e2e8f0',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <span>{tab.icon}</span>
-            <span>{tab.label}</span>
-            {tab.badge !== undefined && tab.badge > 0 && (
-              <span style={{
-                background: activeTab === tab.id ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-                color: activeTab === tab.id ? '#ffffff' : '#0f172a',
-                padding: '1px 6px',
-                borderRadius: '10px',
-                fontSize: '0.72rem',
-                fontWeight: 700
-              }}>
-                {tab.badge}
-              </span>
-            )}
+          <button className="btn btn-primary" onClick={() => setShowPostModal(true)} style={{ padding: '8px 16px', fontSize: '0.85rem' }}>
+            <Plus size={16} />
+            <span>{t?.buyer?.postRequirement || "+ Post Purchase Requirement"}</span>
           </button>
-        ))}
-      </div>
+        </div>
 
       {/* 3. Tab Content Rendering */}
 
@@ -1238,7 +1220,7 @@ export default function BuyerDashboard({ user, onRequireAuth = null, language = 
           </div>
         </div>
       )}
-
-    </div>
+      </div>
+    </DashboardLayout>
   );
 }
