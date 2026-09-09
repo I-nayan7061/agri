@@ -178,7 +178,10 @@ export default function App() {
           <LandingPage
             onOpenAuth={handleOpenAuth}
             onOpenVoice={() => setVoiceModalOpen(true)}
-            onExploreMarkets={() => setCurrentView('directory')}
+            onExploreMarkets={(marketId) => {
+              setTargetMarketId(marketId || null);
+              setCurrentView('directory');
+            }}
             language={language}
             t={t}
           />

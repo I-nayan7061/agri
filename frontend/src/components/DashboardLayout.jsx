@@ -209,10 +209,11 @@ export default function DashboardLayout({
       {/* 3. LEFT SIDEBAR (Collapsible / Mobile Drawer)                             */}
       {/* ========================================================================= */}
       <aside
+        className="no-scrollbar"
         style={{
-          width: isSidebarOpen ? (isMobile ? 'min(300px, 84vw)' : '265px') : '0px',
-          minWidth: isSidebarOpen ? (isMobile ? 'min(300px, 84vw)' : '265px') : '0px',
-          maxWidth: isSidebarOpen ? '320px' : '0px',
+          width: isSidebarOpen ? (isMobile ? 'min(300px, 84vw)' : '275px') : '0px',
+          minWidth: isSidebarOpen ? (isMobile ? 'min(300px, 84vw)' : '275px') : '0px',
+          maxWidth: isSidebarOpen ? (isMobile ? '320px' : '285px') : '0px',
           transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
           background: 'linear-gradient(180deg, #0e3828 0%, #0d2f21 50%, #082117 100%)',
           color: '#ffffff',
@@ -220,6 +221,7 @@ export default function DashboardLayout({
           flexDirection: 'column',
           justifyContent: 'space-between',
           overflow: 'hidden',
+          overflowX: 'hidden',
           zIndex: 999,
           position: isMobile ? 'fixed' : 'sticky',
           top: 0,
@@ -230,13 +232,19 @@ export default function DashboardLayout({
         }}
       >
         {/* Upper section: Brand Header + Nav Items */}
-        <div style={{ 
-          padding: isSidebarOpen ? '16px 14px 10px 14px' : '0', 
-          opacity: isSidebarOpen ? 1 : 0, 
-          transition: 'opacity 0.2s ease', 
-          overflowY: 'auto',
-          flex: 1
-        }}>
+        <div 
+          className="no-scrollbar"
+          style={{ 
+            padding: isSidebarOpen ? '16px 12px 10px 12px' : '0', 
+            opacity: isSidebarOpen ? 1 : 0, 
+            transition: 'opacity 0.2s ease', 
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            flex: 1,
+            scrollbarWidth: 'none',
+            msOverflowStyle: 'none'
+          }}
+        >
           
           {/* Brand Header - ONLY ONE close button on mobile, NO duplicate button on desktop */}
           <div style={{ 
@@ -293,7 +301,7 @@ export default function DashboardLayout({
           </div>
 
           {/* Navigation Menu List */}
-          <nav style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '5px', overflowX: 'hidden' }}>
             {tabs.map((tab) => {
               const isActive = activeTab === tab.key;
 
@@ -306,19 +314,22 @@ export default function DashboardLayout({
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     width: '100%',
-                    padding: '10px 14px',
+                    maxWidth: '100%',
+                    boxSizing: 'border-box',
+                    padding: '9px 12px',
                     borderRadius: '12px',
                     border: 'none',
                     background: isActive 
                       ? 'linear-gradient(90deg, #1b533a 0%, #164630 100%)' 
                       : 'transparent',
                     color: isActive ? '#ffffff' : '#cbd5e1',
-                    fontSize: '0.88rem',
+                    fontSize: '0.86rem',
                     fontWeight: isActive ? 700 : 500,
                     cursor: 'pointer',
                     transition: 'all 0.18s ease',
                     boxShadow: isActive ? '0 2px 10px rgba(0, 0, 0, 0.2), inset 0 0 0 1px rgba(134, 239, 172, 0.25)' : 'none',
-                    textAlign: 'left'
+                    textAlign: 'left',
+                    overflow: 'hidden'
                   }}
                   onMouseEnter={(e) => {
                     if (!isActive) {
@@ -333,12 +344,13 @@ export default function DashboardLayout({
                     }
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
                     {tab.icon && (
                       <span style={{ 
                         color: isActive ? '#86efac' : '#94a3b8',
                         display: 'flex', 
-                        alignItems: 'center' 
+                        alignItems: 'center',
+                        flexShrink: 0
                       }}>
                         {React.isValidElement(tab.icon) ? (
                           tab.icon
@@ -350,9 +362,18 @@ export default function DashboardLayout({
                       </span>
                     )}
                     {tab.emoji && !tab.icon && (
-                      <span style={{ fontSize: '1.05rem' }}>{tab.emoji}</span>
+                      <span style={{ fontSize: '1.05rem', flexShrink: 0 }}>{tab.emoji}</span>
                     )}
-                    <span style={{ whiteSpace: 'nowrap' }}>{tab.label}</span>
+                    <span style={{ 
+                      whiteSpace: 'nowrap', 
+                      overflow: 'hidden', 
+                      textOverflow: 'ellipsis',
+                      flex: 1,
+                      minWidth: 0,
+                      fontSize: '0.86rem'
+                    }}>
+                      {tab.label}
+                    </span>
                   </div>
 
                   {tab.badge !== undefined && tab.badge !== null && tab.badge > 0 && (
@@ -363,7 +384,8 @@ export default function DashboardLayout({
                       borderRadius: '10px',
                       fontSize: '0.72rem',
                       fontWeight: 700,
-                      marginLeft: '8px'
+                      marginLeft: '6px',
+                      flexShrink: 0
                     }}>
                       {tab.badge}
                     </span>

@@ -4,6 +4,7 @@ import {
   MapPin, DollarSign, BarChart3, Users, Building2, ChevronRight, Lock, Sparkles, Search
 } from 'lucide-react';
 import { api } from '../services/api';
+import GlobalSearchHero from './GlobalSearchHero';
 
 export default function LandingPage({ onOpenAuth, onOpenVoice, onExploreMarkets, language = 'en', t }) {
   const lt = t?.landing || {};
@@ -167,15 +168,13 @@ export default function LandingPage({ onOpenAuth, onOpenVoice, onExploreMarkets,
             </span>
           </h1>
 
-          <p style={{ 
-            fontSize: 'clamp(0.88rem, 2vw, 1.02rem)', 
-            color: '#475569', 
-            lineHeight: 1.55, 
-            maxWidth: '680px', 
-            margin: '0 auto 22px' 
-          }}>
-            {lt.heroSubtitle || "Maharashtra's comprehensive digital agri trading platform. Compare real APMC mandi rates, negotiate directly with institutional buyers, organize transport & storage, and trade securely with escrow."}
-          </p>
+          {/* Big Dynamic Google-like Universal Search Bar with Voice Mic */}
+          <GlobalSearchHero
+            onOpenAuth={onOpenAuth}
+            onOpenVoice={onOpenVoice}
+            onExploreMarkets={onExploreMarkets}
+            language={language}
+          />
 
           {/* 3 Direct Primary Action Buttons */}
           <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', flexWrap: 'wrap', maxWidth: '640px', margin: '0 auto 20px' }}>

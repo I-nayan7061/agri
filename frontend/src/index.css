@@ -40,6 +40,17 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Hide scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0px;
+  height: 0px;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Typography & Layout */
 h1, h2, h3, h4, h5, h6 {
   color: var(--text-main);

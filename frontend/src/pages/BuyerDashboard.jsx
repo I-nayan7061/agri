@@ -188,11 +188,11 @@ export default function BuyerDashboard({
 
   const tabs = [
     { key: 'overview', label: language === 'mr' ? 'अवलोकन' : (language === 'hi' ? 'अवलोकन' : 'Overview'), icon: Home },
-    { key: 'marketplace', label: t?.buyer?.tabs?.marketplace ? t.buyer.tabs.marketplace.replace(/^[^\w\s]*\s*/, '') : 'Marketplace', icon: ShoppingBag, badge: availableMarketplaceCrops.length },
-    { key: 'requirements', label: t?.buyer?.activeRequirements || 'Requirements', icon: FileText, badge: requirements.length },
-    { key: 'markets', label: t?.nav?.marketDirectory || 'APMC Markets', icon: Store },
-    { key: 'farmers', label: t?.buyer?.matchedFarmers || 'Smart Matches', icon: Users, badge: matchedFarmers.length },
-    { key: 'offers', label: t?.buyer?.offersAndCounters || 'Negotiations', icon: MessageSquare, badge: offers.length },
+    { key: 'marketplace', label: language === 'mr' ? 'बाजारपेठ' : (language === 'hi' ? 'मार्केटप्लेस' : 'Marketplace'), icon: ShoppingBag, badge: availableMarketplaceCrops.length },
+    { key: 'requirements', label: language === 'mr' ? 'मागणी' : (language === 'hi' ? 'मांग' : 'Requirements'), icon: FileText, badge: requirements.length },
+    { key: 'markets', label: language === 'mr' ? 'बाजार समित्या' : (language === 'hi' ? 'मंडी डायरेक्टरी' : 'APMC Markets'), icon: Store },
+    { key: 'farmers', label: language === 'mr' ? 'शेतकरी जोडणी' : (language === 'hi' ? 'किसान मैच' : 'Smart Matches'), icon: Users, badge: matchedFarmers.length },
+    { key: 'offers', label: language === 'mr' ? 'चर्चा व बोलणी' : (language === 'hi' ? 'सौदा व बातचीत' : 'Negotiations'), icon: MessageSquare, badge: offers.length },
     { key: 'orders', label: language === 'mr' ? 'ऑर्डर आणि वाहतूक' : (language === 'hi' ? 'ऑर्डर व ढुलाई' : 'Orders & Logistics'), icon: Truck, badge: orders.length },
     { key: 'storage', label: language === 'mr' ? 'शीतगृह' : (language === 'hi' ? 'कोल्ड स्टोरेज' : 'Cold Storage'), icon: Snowflake },
     { key: 'settlement', label: language === 'mr' ? 'बिल व पावत्या' : (language === 'hi' ? 'बिल एवं रसीदें' : 'Settlement & Invoices'), icon: CreditCard },
