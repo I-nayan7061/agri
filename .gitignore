@@ -47,6 +47,8 @@ backend/agromitra.db
 .env
 .env.*
 !.env.example
+secret.txt
+secrets.txt
 
 # Logs
 logs/
